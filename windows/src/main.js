@@ -20,6 +20,21 @@ const SELFTEST_SITE = process.env.EY_SELFTEST_SITE || '';
 
 let win = null, quitting = false;
 
+// יומן הפעלה קטן (בתיקיית הנתונים של האפליקציה) כדי שאפשר יהיה לדעת למה היא לא נפתחה
+function log(msg) {
+  try {
+    const f = path.join(app.getPath('userData'), 'startup.log');
+    fs.mkdirSync(path.dirname(f), { recursive: true });
+    fs.appendFileSync(f, new Date().toISOString() + ' ' + msg + '\n');
+  } catch (e) {}
+}
+process.on('uncaughtException', (e) => {
+  log('ERROR ' + (e && e.stack || e));
+  try { dialog.showErrorBox('עדת ישורון', 'האפליקציה נתקלה בשגיאה בפתיחה:\n' + (e && e.message || e)); } catch (x) {}
+});
+// בלי האצת גרפיקה: במחשבים עם כרטיס מסך או דרייבר בעייתי החלון נשאר שקוף/לא מופיע
+app.disableHardwareAcceleration();
+
 const cfgFile = () => path.join(app.getPath('userData'), 'window.json');
 function readCfg() { try { return JSON.parse(fs.readFileSync(cfgFile(), 'utf8')); } catch (e) { return {}; } }
 function writeCfg(c) { try { fs.mkdirSync(path.dirname(cfgFile()), { recursive: true }); fs.writeFileSync(cfgFile(), JSON.stringify(c)); } catch (e) {} }
@@ -34,9 +49,15 @@ function sameSite(u) {
 }
 
 if (!SELFTEST_DIR && !app.requestSingleInstanceLock()) {
+  log('another copy is already running, passing the focus to it');
   app.quit();
 } else {
-  app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } });
+  app.on('second-instance', () => {
+    log('second launch: showing the window');
+    if (!win || win.isDestroyed()) { if (app.isReady()) createMain(); return; }
+    if (win.isMinimized()) win.restore();
+    win.show(); win.focus();
+  });
 }
 app.setAppUserModelId(APP_ID);
 
@@ -58,14 +79,24 @@ function openOutside(url) {
 }
 
 function createMain() {
-  const c = readCfg(), b = c.bounds || {};
+  const c = readCfg();
+  let b = c.bounds || {};
+  // אם המיקום השמור כבר לא על אף מסך (למשל מסך שני שנותק) – פותחים במרכז
+  try {
+    const { screen } = require('electron');
+    const onScreen = b.x !== undefined && screen.getAllDisplays().some(d => {
+      const a = d.workArea; return b.x < a.x + a.width - 100 && b.x + (b.width || 0) > a.x + 100 && b.y >= a.y - 20 && b.y < a.y + a.height - 100;
+    });
+    if (!onScreen) b = { width: b.width, height: b.height };
+  } catch (e) { b = {}; }
   win = new BrowserWindow({
-    width: b.width || 1180, height: b.height || 820, x: b.x, y: b.y, minWidth: 380, minHeight: 520,
-    title: 'בית הכנסת עדת ישורון', icon: ICON, backgroundColor: '#0c1b36', show: false,
+    width: b.width || 1180, height: b.height || 820, x: b.x, y: b.y, minWidth: 380, minHeight: 520, center: b.x === undefined,
+    title: 'בית הכנסת עדת ישורון', icon: ICON, backgroundColor: '#0c1b36', show: !SELFTEST_DIR,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, spellcheck: true }
   });
   if (c.maximized && !SELFTEST_DIR) win.maximize();
-  win.once('ready-to-show', () => win.show());
+  win.once('ready-to-show', () => { log('window ready'); if (!win.isVisible()) win.show(); });
+  win.webContents.on('render-process-gone', (e, d) => { log('page crashed: ' + d.reason); if (!quitting) win.reload(); });
   const wc = win.webContents;
   wc.setUserAgent(wc.getUserAgent().replace(/\s*Electron\/\S+/, '').replace(/\s*edat-yeshurun-desktop\/\S+/, ''));
   wc.setWindowOpenHandler(({ url }) => { if (!sameSite(url)) openOutside(url); return { action: 'deny' }; });
@@ -166,11 +197,14 @@ async function selfTest() {
   quitting = true; app.exit(report.ok ? 0 : 1);
 }
 
+log('start ' + app.getVersion());
 app.whenReady().then(() => {
+  log('ready');
   session.defaultSession.setPermissionRequestHandler((wc, permission, cb) => cb(['clipboard-sanitized-write', 'fullscreen'].includes(permission)));
   buildMenu();
   createMain();
   setupUpdater();
   if (SELFTEST_DIR) { win.setSize(1180, 820); selfTest(); }
-});
+  else { win.show(); win.focus(); }
+}).catch(e => { log('ERROR ' + (e && e.stack || e)); dialog.showErrorBox('עדת ישורון', 'האפליקציה לא הצליחה להיפתח:\n' + (e && e.message || e)); });
 app.on('window-all-closed', () => app.quit());

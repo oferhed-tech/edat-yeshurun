@@ -36,6 +36,35 @@ jobs:
           if (-not $exe) { throw "The installed app was not found" }
           "INSTALLED_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append
           Write-Host "Installed: $exe"
+      - name: Open the installed app normally (double-click) and check that its window appears
+        shell: pwsh
+        run: |
+          $shots = Join-Path $env:GITHUB_WORKSPACE "shots"
+          New-Item -ItemType Directory -Force -Path $shots | Out-Null
+          Start-Process -FilePath $env:INSTALLED_EXE
+          $ok = $false
+          for ($i = 0; $i -lt 40; $i++) {
+            Start-Sleep -Seconds 1
+            $w = Get-Process EdatYeshurun -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }
+            if ($w) { $ok = $true; Write-Host ("Window: '" + $w[0].MainWindowTitle + "' after " + $i + "s"); break }
+          }
+          Start-Sleep -Seconds 8
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          $bmp.Save((Join-Path $shots "win-normal-launch.png"))
+          # a second double-click must not open a second copy or close the first
+          Start-Process -FilePath $env:INSTALLED_EXE
+          Start-Sleep -Seconds 6
+          $w2 = Get-Process EdatYeshurun -ErrorAction SilentlyContinue | Where-Object { $_.MainWindowHandle -ne 0 }
+          $log = Join-Path $env:APPDATA "Edat Yeshurun\startup.log"
+          if (Test-Path $log) { Get-Content $log }
+          Get-Process EdatYeshurun -ErrorAction SilentlyContinue | Stop-Process -Force
+          Start-Sleep -Seconds 2
+          if (-not $ok) { throw "The app window did not appear when opened normally" }
+          if (-not $w2) { throw "The window disappeared after a second launch" }
       - name: Open the installed app, go through all screens (demo mode) and take screenshots
         shell: pwsh
         run: |
