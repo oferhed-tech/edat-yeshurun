@@ -35,6 +35,10 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>Number(n||0).toLocaleString('he-IL')+' ₪';
 let CFG={api:localStorage.getItem('ey_api')||'',code:localStorage.getItem('ey_code')||''};
+try{const h=new URLSearchParams(location.hash.slice(1));
+ if(h.get('api')&&h.get('code')){CFG={api:h.get('api'),code:h.get('code')};
+ localStorage.setItem('ey_api',CFG.api);localStorage.setItem('ey_code',CFG.code);
+ history.replaceState(null,'',location.pathname);}}catch(e){}
 let DATA=null,TAB='home';
 const ALIYOT=['פתיחת ההיכל','הולכת ספר תורה','כהן','לוי','שלישי','רביעי','חמישי','סמוך','משלים','מפטיר','הגבהה','גם העולה','נדבה','גם העולה','גם העולה'];
 const DEMO={demo:true,parasha:'ויגש',stats:{open:12207,debtors:45,parnasa:17650,rate:89},
