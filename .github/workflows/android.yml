@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['android/**']
+    paths: ['android/**', 'index.html', '.github/workflows/android.yml']
 permissions:
   contents: write
 jobs:
@@ -21,9 +21,60 @@ jobs:
       - name: Build APK
         working-directory: android
         run: gradle assembleRelease --no-daemon
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: android/app/build/outputs/apk/release/*.apk
+
+  # בדיקה על מכשיר אנדרואיד מדומה: מתקינים, פותחים כל מסך במצב הדגמה ומצלמים
+  emulator-test:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Wait until the website has this version
+        run: |
+          for i in $(seq 1 40); do
+            curl -s "https://oferhed-tech.github.io/edat-yeshurun/?nocache=$RANDOM" | grep -q "openStart(" && { echo "site is up to date"; exit 0; }
+            sleep 15
+          done
+          echo "site not updated yet"; exit 1
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Run on emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: google_apis
+          profile: pixel_5
+          disable-animations: true
+          script: bash tests/android-shots.sh apk shots
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: android-screenshots
+          path: shots/
+
+  publish:
+    needs: [build, emulator-test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
       - name: Publish APK
         uses: softprops/action-gh-release@v2
         with:
           tag_name: android-latest
           name: Android latest
-          files: android/app/build/outputs/apk/release/*.apk
+          files: apk/*.apk

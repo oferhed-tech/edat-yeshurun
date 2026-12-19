@@ -1,0 +1,49 @@
+// בדיקה אוטומטית של מסך האפליקציה במצב הדגמה (בלי חיבור לגיליון): עוברת על כל המסכים, מצלמת, ונכשלת אם יש שגיאה.
+// הרצה: node tests/web-shots.js <תיקיית האתר> <תיקיית צילומים>
+const { chromium } = require('playwright');
+const path = require('path');
+const fs = require('fs');
+(async () => {
+  const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots');
+  fs.mkdirSync(out, { recursive: true });
+  const errs = [];
+  const b = await chromium.launch();
+  const p = await b.newPage({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, locale: 'he-IL' });
+  p.on('pageerror', e => errs.push('pageerror: ' + e));
+  p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
+  await p.goto('file://' + path.join(root, 'index.html') + '#demo');
+  await p.waitForSelector('body[data-ready="1"]', { timeout: 20000 });
+  await p.waitForTimeout(500);
+  const shot = async (n) => {
+    const e = await p.evaluate(() => { const x = document.querySelector('#main .err'); return document.body.dataset.jserror || (x ? x.textContent : ''); });
+    if (e) errs.push(n + ': ' + e);
+    await p.screenshot({ path: path.join(out, 'web-' + n + '.png'), fullPage: true });
+  };
+  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'hall', 'reports', 'expense', 'payroll', 'more', 'setup']) {
+    await p.evaluate(s => openStart(s), s);
+    await p.waitForTimeout(600);
+    await shot(s);
+  }
+  // זרימות: תשלום עם סימון חיובים, רישום שבת, אירוע, משכורות, סבב תזכורות
+  await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
+  await p.fill('#pm', 'כהן אברהם'); await p.dispatchEvent('#pm', 'change'); await p.waitForTimeout(500);
+  await p.check('#ck0'); await p.check('#ck1'); await shot('pay-items');
+  await p.click('#payGo'); await p.waitForTimeout(700); await shot('pay-done');
+  await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
+  await p.fill('#sm0', 'כהן אברהם'); await p.fill('#sa0', '180'); await p.fill('#sn0', 'לזכות המשפחה');
+  await p.fill('#sm1', 'לוי יצחק'); await p.fill('#sa1', '52');
+  await p.click('#shGo'); await p.waitForTimeout(700); await shot('shabbat-done');
+  await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
+  await p.fill('#ep', 'ישראלי יעקב'); await p.fill('#epr', '800'); await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-done');
+  await p.evaluate(() => openStart('payroll')); await p.waitForTimeout(300);
+  await p.click('#wGo'); await p.waitForTimeout(300); await shot('payroll-ask'); await p.click('#mYes'); await p.waitForTimeout(600); await shot('payroll-done');
+  await p.evaluate(() => openStart('debtors')); await p.waitForTimeout(500);
+  await p.evaluate(() => roundStart()); await p.waitForTimeout(500); await shot('round');
+  await p.setViewportSize({ width: 1280, height: 820 });
+  await p.evaluate(() => openStart('home')); await p.waitForTimeout(600);
+  await p.screenshot({ path: path.join(out, 'web-desktop-home.png') });
+  await b.close();
+  fs.writeFileSync(path.join(out, 'web-report.json'), JSON.stringify({ ok: !errs.length, errors: errs }, null, 2));
+  if (errs.length) { console.error(errs.join('\n')); process.exit(1); }
+  console.log('web test ok');
+})().catch(e => { console.error(e); process.exit(1); });

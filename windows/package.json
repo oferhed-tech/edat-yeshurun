@@ -1,0 +1,67 @@
+{
+  "name": "edat-yeshurun-desktop",
+  "productName": "Edat Yeshurun",
+  "version": "1.0.0",
+  "description": "בית הכנסת עדת ישורון – אפליקציה למחשב",
+  "main": "src/main.js",
+  "author": "oferhed-tech",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64 --publish never"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
+  },
+  "devDependencies": {
+    "electron": "^45.8.2",
+    "electron-builder": "^26.8.0"
+  },
+  "build": {
+    "appId": "com.oferhed.edatyeshurun.desktop",
+    "productName": "Edat Yeshurun",
+    "executableName": "EdatYeshurun",
+    "copyright": "oferhed-tech",
+    "directories": {
+      "output": "dist",
+      "buildResources": "build"
+    },
+    "files": [
+      "src/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.ico",
+      "artifactName": "EdatYeshurun-Setup.${ext}"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "עדת ישורון",
+      "uninstallDisplayName": "עדת ישורון",
+      "deleteAppDataOnUninstall": false
+    },
+    "publish": [
+      {
+        "provider": "generic",
+        "url": "https://github.com/oferhed-tech/edat-yeshurun/releases/download/windows-latest"
+      }
+    ],
+    "electronLanguages": [
+      "he",
+      "en-US"
+    ],
+    "compression": "maximum"
+  }
+}

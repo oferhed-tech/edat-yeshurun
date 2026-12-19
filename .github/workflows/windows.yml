@@ -1,0 +1,64 @@
+name: Build Windows app
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['windows/**', 'index.html', '.github/workflows/windows.yml']
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: windows
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: windows/package-lock.json
+      - name: Install
+        run: npm ci
+      - name: Set version
+        run: npm version "1.0.${{ github.run_number }}" --no-git-tag-version --allow-same-version
+      - name: Build installer
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+        run: npx electron-builder --win nsis --x64 --publish never
+      - name: Install silently (like a user would)
+        shell: pwsh
+        run: |
+          Start-Process -FilePath "dist\EdatYeshurun-Setup.exe" -ArgumentList "/S" -Wait
+          $exe = Join-Path $env:LOCALAPPDATA "Programs\edat-yeshurun-desktop\EdatYeshurun.exe"
+          if (-not (Test-Path $exe)) { $exe = (Get-ChildItem "$env:LOCALAPPDATA\Programs" -Recurse -Filter EdatYeshurun.exe | Select-Object -First 1).FullName }
+          if (-not $exe) { throw "The installed app was not found" }
+          "INSTALLED_EXE=$exe" | Out-File -FilePath $env:GITHUB_ENV -Append
+          Write-Host "Installed: $exe"
+      - name: Open the installed app, go through all screens (demo mode) and take screenshots
+        shell: pwsh
+        run: |
+          $shots = Join-Path $env:GITHUB_WORKSPACE "shots"
+          $env:EY_SELFTEST_DIR = $shots
+          $env:EY_SELFTEST_SITE = "file:///" + ((Join-Path $env:GITHUB_WORKSPACE "index.html") -replace '\\','/')
+          $p = Start-Process -FilePath $env:INSTALLED_EXE -PassThru
+          if (-not $p.WaitForExit(180000)) { $p.Kill(); throw "The app did not finish the test in time" }
+          Get-Content (Join-Path $shots "win-report.json")
+          if ($p.ExitCode -ne 0) { throw "Screen test failed" }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: windows-screenshots
+          path: shots/
+      - name: Publish as the windows-latest release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: windows-latest
+          name: עדת ישורון – אפליקציית Windows
+          body: "גרסה 1.0.${{ github.run_number }}. להורדה: EdatYeshurun-Setup.exe. האפליקציה המותקנת מתעדכנת לבד מכאן."
+          make_latest: false
+          files: |
+            windows/dist/EdatYeshurun-Setup.exe
+            windows/dist/EdatYeshurun-Setup.exe.blockmap
+            windows/dist/latest.yml

@@ -1,9 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
-        <item name="colorPrimary">#0B1E3A</item>
-        <item name="colorPrimaryDark">#0B1E3A</item>
-        <item name="colorAccent">#F4C95D</item>
-        <item name="android:statusBarColor">#0B1E3A</item>
+        <item name="colorPrimary">#0C1B36</item>
+        <item name="colorPrimaryDark">#0C1B36</item>
+        <item name="colorAccent">#D4A73A</item>
+        <item name="android:statusBarColor">#0C1B36</item>
+        <item name="android:windowBackground">@color/ic_launcher_background</item>
     </style>
 </resources>
