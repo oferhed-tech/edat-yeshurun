@@ -429,7 +429,25 @@ SCREENS.setup=function(){
  $('main').innerHTML='<div class="card"><h3>⚙️ חיבור לגיליון</h3><div class="mut">את כתובת המנוע ואת קוד הגישה מכניסים פעם אחת. הם נשמרים רק במכשיר הזה.</div>'+
   '<label>כתובת המנוע (מסתיימת ב־/exec)</label><input id="sApi" value="'+esc(CFG.api)+'" autocomplete="off" dir="ltr">'+
   '<label>קוד גישה</label><input id="sCode" type="password" value="'+esc(CFG.code)+'" autocomplete="off" dir="ltr">'+
-  '<button class="btn gold" onclick="saveSetup()">שמור והתחבר</button>'+(CFG.api?'<button class="btn light" onclick="clearSetup()">ניתוק מהגיליון (מצב הדגמה)</button>':'')+'</div>'};
+  '<div class="btns"><button class="btn light sm" onclick="toggleCode()">👁 הצג / הסתר קוד</button><button class="btn light sm" onclick="copyCode()">📋 העתק קוד</button></div>'+
+  '<button class="btn gold" onclick="saveSetup()">שמור והתחבר</button>'+
+  '<button class="btn light" onclick="testConn()">🔎 בדיקת חיבור</button><div id="connRes"></div>'+
+  (CFG.api?'<button class="btn light" onclick="clearSetup()">ניתוק מהגיליון (מצב הדגמה)</button>':'')+'</div>'};
+function toggleCode(){const e=$('sCode');e.type=e.type==='password'?'text':'password'}
+function copyCode(){const t=cleanCode(val('sCode'));if(!t)return info('אין קוד להעתקה');
+ (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('הקוד הועתק ✔'),()=>{toggleCode();info('לא הצלחתי להעתיק. הקוד מוצג עכשיו בשדה, אפשר לסמן ולהעתיק.')})}
+// בודק מה המנוע עונה בפועל, בלי לשמור כלום
+async function testConn(){const api=cleanApi(val('sApi')),code=cleanCode(val('sCode'));const box=$('connRes');
+ if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api)){box.innerHTML='<div class="err">הכתובת צריכה להתחיל ב-https://script.google.com ולהסתיים ב־/exec</div>';return}
+ box.innerHTML='<div class="mut">בודק…</div>';
+ try{const r=await fetch(api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:code,fn:'getHomeInfo',args:[]}),credentials:'omit',referrerPolicy:'no-referrer'});
+  const t=(await r.text()).trim();let d=null;try{d=JSON.parse(t)}catch(e){}
+  const tail=api.split('/s/')[1]||'';const dep=tail.slice(0,6)+'…'+tail.replace('/exec','').slice(-6);
+  if(d&&d.ok)box.innerHTML='<div class="mut" style="color:#1b7a3a">✔ החיבור תקין. המנוע ענה (פריסה '+esc(dep)+', קוד באורך '+code.length+' תווים).</div>';
+  else if(t==='unauthorized')box.innerHTML='<div class="err">המנוע ענה שהקוד לא נכון (פריסה '+esc(dep)+', הקוד שהוזן באורך '+code.length+' תווים). כדאי להעתיק את הקוד בכפתור "העתק קוד" במחשב שבו האפליקציה עובדת, ולהדביק כאן.</div>';
+  else if(d&&!d.ok)box.innerHTML='<div class="err">הקוד נכון, אבל המנוע החזיר שגיאה: '+esc(d.error||'')+'</div>';
+  else box.innerHTML='<div class="err">בכתובת הזו לא עונה המנוע הנכון (פריסה '+esc(dep)+'). כדאי להעתיק שוב את כתובת המנוע. התחלת התשובה: '+esc(t.replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').slice(0,120))+'</div>';
+ }catch(e){box.innerHTML='<div class="err">אין חיבור למנוע: '+esc(e.message||e)+'</div>'}}
 // מנקה תווים נסתרים שנכנסים בהעתקה (סימני כיוון של עברית, רווחים, ירידת שורה)
 function cleanCode(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g,'')}
 function cleanApi(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'')}
