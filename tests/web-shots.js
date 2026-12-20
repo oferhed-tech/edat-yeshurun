@@ -33,6 +33,17 @@ const fs = require('fs');
   await p.fill('#sm0', 'כהן אברהם'); await p.fill('#sa0', '180'); await p.fill('#sn0', 'לזכות המשפחה');
   await p.fill('#sm1', 'לוי יצחק'); await p.fill('#sa1', '52');
   await p.click('#shGo'); await p.waitForTimeout(700); await shot('shabbat-done');
+  // רישום שבת עם שם חדש: חלון, טלפון, וכרטיס חדש
+  await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
+  await p.fill('#sp', 'מקץ'); await p.fill('#sm0', 'שמעון חדשי'); await p.fill('#sa0', '72');
+  await p.click('#shGo'); await p.waitForSelector('#npOk'); await shot('shabbat-newperson');
+  await p.fill('#npP', '0521112233'); await p.click('#npOk'); await p.waitForTimeout(700); await shot('shabbat-newperson-done');
+  if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('שמעון חדשי')) errs.push('shabbat: new card not reported');
+  // קבלה לשם חדש: חלון עם אפשרות משלם חיצוני
+  await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
+  await p.fill('#pm', 'ראובן חדשני'); await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForSelector('#npEx'); await shot('pay-newperson');
+  await p.fill('#npP', '0531112233'); await p.click('#npOk'); await p.waitForTimeout(900); await shot('pay-newperson-done');
+  if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('ראובן חדשני')) errs.push('pay: new card not reported');
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
   await p.fill('#ep', 'ישראלי יעקב'); await p.fill('#epr', '800'); await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-done');
   // אירוע למתפלל שלא ברשימה: נפתח חלון – טלפון חובה, ואז נשמר עם כרטיס חדש

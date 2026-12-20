@@ -202,9 +202,14 @@ async function saveShabbat(){const rows=shRows();if(!rows.length)return info('ל
  for(let i=0;i<SHN;i++){const e=$('sr'+i);if(e)e.style.borderColor=''}
  const bad=rows.filter(r=>!r.name||!(r.amount>0));if(bad.length){bad.forEach(r=>$('sr'+r.i).style.borderColor='#c00');return info('בכל שורה צריך מתפלל וסכום (השורות החסרות סומנו באדום).')}
  if(!val('sp').trim()&&!(await ask('לא הוקלדה פרשה / מועד. לשמור בכל זאת?','לשמור','חזרה')))return;
+ const newCards=[];
+ for(const r of rows){if(findMember(r.name)){r.name=findMember(r.name);continue}
+  let p;try{p=await ensurePerson(r.name,'')}catch(e){$('res').innerHTML=errBox(e);return}
+  if(!p){$('sr'+r.i).style.borderColor='#c00';return info('השם "'+r.name+'" לא ברשימה. בחרו שם קיים או פתחו לו כרטיס, ואז שמרו שוב.')}
+  if(p.created)newCards.push(p.name);rows.filter(x=>x.name===r.name).forEach(x=>{x.name=p.name;$('sm'+x.i).value=p.name})}
  const b=$('shGo');busy(b,true);
  try{const r=await call('saveShabbat',val('st'),val('sp').trim(),rows.map(r=>({type:r.type,name:r.name,amount:r.amount,note:r.note})));
-  let h='<div class="ok">✔ נשמרו '+esc(r.saved)+' עליות'+(DEMO?' (הדגמה)':'')+'</div>';
+  let h='<div class="ok">✔ נשמרו '+esc(r.saved)+' עליות'+(DEMO?' (הדגמה)':'')+(newCards.length?'<br>נפתחו כרטיסים חדשים: '+esc(newCards.join(', ')):'')+'</div>';
   if(r.unknown&&r.unknown.length)h+='<div class="err">שמות שאין להם כרטיס (נשמרו בלי מזהה): '+esc(r.unknown.join(', '))+'</div>';
   $('res').innerHTML=h+'<button class="btn light" onclick="go(\'home\',null,true)">חזרה לבית</button>';if(!DEMO){rows.forEach(r=>{const e=$('sr'+r.i);if(e)e.remove()});refresh()}
  }catch(e){$('res').innerHTML=errBox(e)}busy(b,false)}
@@ -228,7 +233,13 @@ async function loadItems(){const n=val('pm').trim();ITEMS=[];if(!n){$('items').i
 const chosen=()=>ITEMS.map((it,i)=>$('ck'+i)&&$('ck'+i).checked?{label:it.label,amount:it.amount,cat:it.cat,year:it.year}:null).filter(Boolean);
 function sumItems(){let s=0,yr='';const cats={};chosen().forEach(x=>{s+=Number(x.amount)||0;cats[x.cat]=1;if(x.year)yr=x.year});
  if(s>0)$('pa').value=r2(s);const ks=Object.keys(cats);if(ks.length===1){$('pc').value=ks[0];if(yr)$('py').value=yr;tgYear()}}
+let PAY_NEW='';
 async function sendPay(pick,ext){
+ if(!pick&&!ext&&val('pm').trim()&&!findMember(val('pm'))){let p;try{p=await ensurePerson(val('pm').trim(),val('ph').trim(),'משלם חיצוני – בלי כרטיס (לא נכנס לחוב של מתפלל)')}catch(e){$('res').innerHTML=errBox(e);return}
+  if(!p)return;if(p.extra)return sendPay(val('pm').trim(),true);
+  $('pm').value=p.name;if(p.phone)$('ph').value=p.phone;
+  if(p.picked){await loadItems();return info('נבחר '+p.name+'. אם יש לו חיובים פתוחים – סמנו על מה משולם, ולחצו שוב "שמור והפק קבלה".')}
+  PAY_NEW=p.name;pick=p.name}
  const o={member:(pick||val('pm')).trim(),cat:val('pc'),year:val('py'),detail:val('pd'),amount:val('pa'),method:val('pp'),date:val('pt'),phone:val('ph').trim(),items:chosen(),external:!!ext,allowOver:PAY.over,allowDup:PAY.dup};
  if(!o.member)return info('בחרו מתפלל');if(!(parseFloat(o.amount)>0))return info('הקלידו סכום');
  const CH=chosen(),amt=r2(parseFloat(o.amount));let cs=0;CH.forEach(x=>cs+=Number(x.amount)||0);cs=r2(cs);
@@ -251,7 +262,7 @@ async function sendPay(pick,ext){
  if(r.status==='confirm'){const box=$('res');box.innerHTML='<div class="err">'+(r.candidates&&r.candidates.length?'השם "'+esc(r.typed)+'" לא נמצא. אולי התכוונתם ל:':'השם "'+esc(r.typed)+'" לא נמצא ברשימת המתפללים.')+'</div>';
   (r.candidates||[]).forEach(c=>{const bt=document.createElement('button');bt.className='btn grn sm';bt.textContent='כן – '+c.name+' ('+c.reason+')';bt.onclick=()=>{$('pm').value=c.name;sendPay(c.name,false)};box.appendChild(bt)});
   const ex=document.createElement('button');ex.className='btn light sm';ex.textContent='להמשיך כמשלם חיצוני (לא נכנס לחוב של מתפלל)';ex.onclick=()=>sendPay(o.member,true);box.appendChild(ex);return}
- let h='<div class="ok">✔ קבלה מס׳ '+esc(r.no)+' – '+money(r.amount)+(DEMO?' (הדגמה)':'')+'</div>';
+ let h='<div class="ok">✔ קבלה מס׳ '+esc(r.no)+' – '+money(r.amount)+(DEMO?' (הדגמה)':'')+(PAY_NEW&&PAY_NEW===o.member?'<br>נפתח כרטיס מתפלל חדש (מזדמן) ל'+esc(PAY_NEW)+'.':'')+'</div>';PAY_NEW='';
  if(r.external)h+='<div class="err">המשלם לא ברשימת המתפללים, ולכן התשלום לא נכנס לחוב של מתפלל.</div>';
  if(r.pdf)h+='<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">📄 פתח את הקבלה (PDF)</a>';else if(r.pdfError)h+='<div class="err">לא נוצר PDF: '+esc(r.pdfError)+'</div>';
  if(r.wa)h+='<a class="btn grn" href="'+esc(r.wa)+'" target="_blank" rel="noopener">💬 שלח קבלה בוואטסאפ'+(r.hasPhone===false?' (בחרו איש קשר)':'')+'</a>';
@@ -368,19 +379,25 @@ function similarPeople(name,phone){const n=normN(name),ns=n.split(' ').sort().jo
   else if(levD(m,n)<=2||(Math.min(m.length,n.length)>=4&&(m.includes(n)||n.includes(m))))why='שם דומה';
   if(why)out.push({name:p.name,why})});return out.slice(0,5)}
 const phoneOk=p=>/^(0[2-9]\d{7,8}|972[2-9]\d{7,8})$/.test(digs(p));
-function newPersonDialog(typed,phone){return new Promise(res=>{const sim=similarPeople(typed,phone);const m=document.createElement('div');m.className='mask';
+function newPersonDialog(typed,phone,extra){return new Promise(res=>{const sim=similarPeople(typed,phone);const m=document.createElement('div');m.className='mask';
  m.innerHTML='<div class="sheet"><p><b>"'+esc(typed)+'" לא נמצא ברשימת המתפללים</b></p>'+
   (sim.length?'<div class="mut">אולי התכוונתם ל:</div>'+sim.map((c,i)=>'<button class="btn grn sm" data-i="'+i+'">כן – '+esc(c.name)+' ('+esc(c.why)+')</button>').join('')+'<div class="mut" style="margin-top:12px">או פתיחת כרטיס מתפלל חדש:</div>':'<div class="mut">נפתח לו כרטיס מתפלל חדש (מזדמן):</div>')+
   '<label>שם מלא</label><input id="npN" value="'+esc(typed)+'"><label>טלפון (חובה)</label><input id="npP" type="tel" inputmode="tel" dir="ltr" value="'+esc(phone||'')+'"><div id="npE"></div>'+
-  '<div class="btns"><button class="btn gold" id="npOk">➕ פתיחת כרטיס ושמירה</button><button class="btn light" id="npNo">ביטול</button></div></div>';
+  '<div class="btns"><button class="btn gold" id="npOk">➕ פתיחת כרטיס ושמירה</button><button class="btn light" id="npNo">ביטול</button></div>'+(extra?'<button class="btn light sm" id="npEx">'+esc(extra)+'</button>':'')+'</div>';
  document.body.appendChild(m);const done=v=>{m.remove();res(v)};
  m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>done({pick:sim[Number(b.dataset.i)].name}));
- m.querySelector('#npNo').onclick=()=>done(null);m.onclick=e=>{if(e.target===m)done(null)};
+ m.querySelector('#npNo').onclick=()=>done(null);if(extra)m.querySelector('#npEx').onclick=()=>done({extra:true});m.onclick=e=>{if(e.target===m)done(null)};
  m.querySelector('#npOk').onclick=()=>{const n=normN(m.querySelector('#npN').value),p=m.querySelector('#npP').value.trim(),er=m.querySelector('#npE');
   if(!n){er.innerHTML='<div class="err">חסר שם</div>';return}
   if(!phoneOk(p)){er.innerHTML='<div class="err">צריך טלפון ישראלי תקין (למשל 0501234567)</div>';m.querySelector('#npP').focus();return}
   const ex=findMember(n);done(ex?{pick:ex}:{name:n,phone:p})};
  setTimeout(()=>{const f=m.querySelector(phone?'#npOk':'#npP');if(f&&!sim.length)f.focus()},50)})}
+// מחזיר {name} של כרטיס קיים או חדש, {extra:true} לכפתור הנוסף, או null בביטול
+async function ensurePerson(typed,phone,extra){const hit=findMember(typed);if(hit)return {name:hit};
+ const r=await newPersonDialog(typed,phone,extra);if(!r)return null;if(r.extra)return r;if(r.pick)return {name:r.pick,picked:true};
+ const c=await call('addMemberApp',{name:r.name,phone:r.phone});const nm=(c&&c.name)||r.name;
+ if(!D.members.includes(nm))D.members.push(nm);if(D.people&&!D.people.some(p=>p.name===nm))D.people.push({name:nm,phone:r.phone,kind:'מזדמן'});
+ return {name:nm,phone:r.phone,created:c&&c.status==='ok'}}
 SCREENS.evform=function(pre){const types=(D.evTypes&&D.evTypes.length)?D.evTypes:['בר מצווה','ברית','חתונה','אזכרה','אחר'];
  $('main').innerHTML=demoNote()+'<div class="card"><label style="margin-top:0">סוג אירוע</label><select id="ek" onchange="evK()">'+types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="yah">🕯 אזכרה שנתית (תזכורת בלבד, בלי אולם)</option></select>'+
   '<label id="edl">תאריך</label><input id="ed" type="date" value="'+esc(pre||D.today||todayISO())+'">'+
@@ -397,8 +414,8 @@ async function sendEv(){const k=val('ek');
  if(!o.date)return info('חסר תאריך');if(!o.person)return info('חסר שם מתפלל / מזמין');if(o.kind==='yah'&&!o.deceased)return info('חסר שם הנפטר');
  // מתפלל שלא ברשימה: חלון לבחירת שם דומה או לפתיחת כרטיס עם טלפון (חובה)
  let created=false;
- if(!findMember(o.person)){const r=await newPersonDialog(o.person,o.phone);if(!r)return;
-  if(r.pick){o.person=r.pick;$('ep').value=r.pick}else{o.person=r.name;o.phone=r.phone;$('ep').value=r.name;$('eph').value=r.phone;created=true}}
+ if(!findMember(o.person)){let r;try{r=await ensurePerson(o.person,o.phone)}catch(e){$('res').innerHTML=errBox(e);return}if(!r)return;
+  o.person=r.name;$('ep').value=r.name;if(r.phone){o.phone=r.phone;$('eph').value=r.phone}created=!!r.created}
  const b=$('evGo');busy(b,true);
  try{const r=await call('addEventApp',o);if(created&&!D.members.includes(o.person))D.members.push(o.person);if(!DEMO)refresh();
   $('res').innerHTML='<div class="ok">✔ '+esc(r.msg)+(DEMO?' (הדגמה)':'')+(created?'<br>נפתח כרטיס מתפלל חדש (מזדמן) ל'+esc(o.person)+'.':'')+'</div>'+(r.warn?'<div class="err">'+esc(r.warn)+'</div>':'')+'<div class="btns"><button class="btn light" onclick="go(\'events\')">לרשימת האירועים</button><button class="btn light" onclick="go(\'evform\')">➕ אירוע נוסף</button></div>';b.innerHTML='נשמר ✔';b.disabled=true;return}
@@ -517,7 +534,7 @@ function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.sl
   getReports:{year:Number(a[0])||y,total:73724,count:207,exp:11487,sal:30300,net:31937,methods:[{k:'מזומן',v:67744},{k:'העברה בנקאית',v:4798},{k:"צ'ק",v:1182}],cats:[{k:'עליות ומצוות',v:49456},{k:'פרנסה שנתית',v:17650},{k:'אולם',v:4200},{k:'תרומה',v:2198},{k:'כסא',v:220}],
    months:Array.from({length:12},(_,i)=>i===9?{inc:47812,exp:5200,sal:10100}:i===10?{inc:19864,exp:3900,sal:10100}:i===11?{inc:6048,exp:2387,sal:10100}:{inc:0,exp:0,sal:0})},
   saveShabbat:{saved:(a[2]||[]).length,unknown:[]},payment:{status:'ok',no:223,amount:Number((a[0]||{}).amount)||0,pdf:'',wa:'https://wa.me/',hasPhone:true},
-  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},markReminded:true,
+  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},markReminded:true,
   generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
  return new Promise(res=>setTimeout(()=>res(JSON.parse(JSON.stringify(R[fn]!==undefined?R[fn]:null))),120))}
 window.addEventListener('error',e=>{document.body.dataset.jserror=String(e.message||e)});
