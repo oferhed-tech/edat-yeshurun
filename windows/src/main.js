@@ -118,7 +118,8 @@ function createMain() {
     const maximized = win.isMaximized();
     writeCfg({ maximized, bounds: maximized ? (readCfg().bounds || {}) : win.getBounds() });
   });
-  win.loadURL(siteUrl() + (SELFTEST_DIR ? '#demo' : '')).catch(() => {});
+  // תמיד לטעון את הגרסה האחרונה של האתר (לא מהזיכרון של המחשב)
+  session.defaultSession.clearCache().catch(() => {}).then(() => win.loadURL(siteUrl() + (SELFTEST_DIR ? '#demo' : '')).catch(() => {}));
   return win;
 }
 

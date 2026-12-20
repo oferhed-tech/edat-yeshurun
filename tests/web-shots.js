@@ -19,7 +19,7 @@ const fs = require('fs');
     if (e) errs.push(n + ': ' + e);
     await p.screenshot({ path: path.join(out, 'web-' + n + '.png'), fullPage: true });
   };
-  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'hall', 'reports', 'expense', 'payroll', 'more', 'setup']) {
+  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'setup']) {
     await p.evaluate(s => openStart(s), s);
     await p.waitForTimeout(600);
     await shot(s);
@@ -39,6 +39,11 @@ const fs = require('fs');
   await p.click('#shGo'); await p.waitForSelector('#npOk'); await shot('shabbat-newperson');
   await p.fill('#npP', '0521112233'); await p.click('#npOk'); await p.waitForTimeout(700); await shot('shabbat-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('שמעון חדשי')) errs.push('shabbat: new card not reported');
+  // עריכה וביטול אירוע
+  await p.evaluate(() => openStart('evlist')); await p.waitForTimeout(500); await shot('evlist');
+  await p.evaluate(() => go('evedit', 0)); await p.waitForTimeout(300); await p.fill('#xpr', '900'); await shot('evedit');
+  await p.click('#xGo'); await p.waitForTimeout(800); if (!(await p.$('#ell'))) errs.push('evedit: did not return to list');
+  await p.evaluate(() => { cancelEv(0) }); await p.waitForSelector('#mYes'); await shot('evcancel'); await p.click('#mYes'); await p.waitForTimeout(800);
   // קבלה לשם חדש: חלון עם אפשרות משלם חיצוני
   await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
   await p.fill('#pm', 'ראובן חדשני'); await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForSelector('#npEx'); await shot('pay-newperson');
