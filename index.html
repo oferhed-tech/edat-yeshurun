@@ -107,16 +107,17 @@ const IS_ANDROID_APP=/; wv\)/.test(navigator.userAgent);
 
 /* ---------- חיבור ---------- */
 let CFG={api:localStorage.getItem('ey_api')||'',code:localStorage.getItem('ey_code')||''};
+CFG.api=String(CFG.api).replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'');CFG.code=String(CFG.code).replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g,'');
 let FORCE_DEMO=false,START_SCREEN='';
 try{const h=new URLSearchParams(location.hash.slice(1));const c=h.get('code')||h.get('k');
- if(h.get('api')&&c){CFG={api:h.get('api'),code:c};localStorage.setItem('ey_api',CFG.api);localStorage.setItem('ey_code',CFG.code);history.replaceState(null,'',location.pathname)}
+ if(h.get('api')&&c){CFG={api:String(h.get('api')).replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,''),code:String(c).replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g,'')};localStorage.setItem('ey_api',CFG.api);localStorage.setItem('ey_code',CFG.code);history.replaceState(null,'',location.pathname)}
  if(h.has('demo'))FORCE_DEMO=true;
  if(/^[a-z]{2,12}$/.test(h.get('screen')||''))START_SCREEN=h.get('screen');}catch(e){}
 let DEMO=FORCE_DEMO||!CFG.api||!CFG.code;
 async function call(fn,...args){
  if(DEMO)return demoCall(fn,args);
  const r=await fetch(CFG.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:CFG.code,fn,args}),credentials:'omit',referrerPolicy:'no-referrer'});
- const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error(/unauthorized/i.test(t)?'קוד הגישה לא נכון':'תשובת שרת לא תקינה')}
+ const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error(t.trim()==='unauthorized'?'קוד הגישה לא נכון. כדאי להעתיק אותו שוב מהגיליון (Apps Script ← הגדרות הפרויקט ← מאפייני סקריפט ← APP_TOKEN) ולהדביק במסך ⚙️':'המנוע לא ענה כמו שצריך. כדאי לבדוק שכתובת המנוע הועתקה במלואה ומסתיימת ב־/exec')}
  if(!d.ok)throw new Error(d.error||'שגיאה');return d.result;
 }
 
@@ -429,7 +430,10 @@ SCREENS.setup=function(){
   '<label>כתובת המנוע (מסתיימת ב־/exec)</label><input id="sApi" value="'+esc(CFG.api)+'" autocomplete="off" dir="ltr">'+
   '<label>קוד גישה</label><input id="sCode" type="password" value="'+esc(CFG.code)+'" autocomplete="off" dir="ltr">'+
   '<button class="btn gold" onclick="saveSetup()">שמור והתחבר</button>'+(CFG.api?'<button class="btn light" onclick="clearSetup()">ניתוק מהגיליון (מצב הדגמה)</button>':'')+'</div>'};
-function saveSetup(){const api=val('sApi').trim(),code=val('sCode').trim();
+// מנקה תווים נסתרים שנכנסים בהעתקה (סימני כיוון של עברית, רווחים, ירידת שורה)
+function cleanCode(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF\u00A0]/g,'')}
+function cleanApi(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'')}
+function saveSetup(){const api=cleanApi(val('sApi')),code=cleanCode(val('sCode'));
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api))return info('הכתובת צריכה להתחיל ב-https://script.google.com ולהסתיים ב־/exec');if(!code)return info('חסר קוד גישה');
  CFG={api,code};localStorage.setItem('ey_api',api);localStorage.setItem('ey_code',code);DEMO=false;FORCE_DEMO=false;TAB='home';boot()}
 function clearSetup(){localStorage.removeItem('ey_api');localStorage.removeItem('ey_code');CFG={api:'',code:''};DEMO=true;TAB='home';boot()}
