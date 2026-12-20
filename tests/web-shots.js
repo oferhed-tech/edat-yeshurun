@@ -35,6 +35,12 @@ const fs = require('fs');
   await p.click('#shGo'); await p.waitForTimeout(700); await shot('shabbat-done');
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
   await p.fill('#ep', 'ישראלי יעקב'); await p.fill('#epr', '800'); await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-done');
+  // אירוע למתפלל שלא ברשימה: נפתח חלון – טלפון חובה, ואז נשמר עם כרטיס חדש
+  await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
+  await p.fill('#ep', 'פלוני אלמוני חדש'); await p.fill('#epr', '300'); await p.click('#evGo'); await p.waitForSelector('#npOk'); await shot('evform-newperson');
+  await p.click('#npOk'); await p.waitForTimeout(200); if (!(await p.$('#npE .err'))) errs.push('new person: phone was not required');
+  await p.fill('#npP', '0501234567'); await p.click('#npOk'); await p.waitForTimeout(600); await shot('evform-newperson-done');
+  if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('כרטיס')) errs.push('new person: event not saved with new card');
   await p.evaluate(() => openStart('payroll')); await p.waitForTimeout(300);
   await p.click('#wGo'); await p.waitForTimeout(300); await shot('payroll-ask'); await p.click('#mYes'); await p.waitForTimeout(600); await shot('payroll-done');
   await p.evaluate(() => openStart('debtors')); await p.waitForTimeout(500);

@@ -100,6 +100,14 @@ function createMain() {
   const wc = win.webContents;
   wc.setUserAgent(wc.getUserAgent().replace(/\s*Electron\/\S+/, '').replace(/\s*edat-yeshurun-desktop\/\S+/, ''));
   wc.setWindowOpenHandler(({ url }) => { if (!sameSite(url)) openOutside(url); return { action: 'deny' }; });
+  // תפריט קליק ימני (גזירה / העתקה / הדבקה) – בלעדיו אי אפשר להדביק עם העכבר, למשל את קוד הגישה
+  wc.on('context-menu', (e, p) => {
+    const f = p.editFlags || {};
+    const items = [];
+    if (p.isEditable) items.push({ label: 'גזירה', role: 'cut', enabled: !!f.canCut }, { label: 'העתקה', role: 'copy', enabled: !!f.canCopy }, { label: 'הדבקה', role: 'paste', enabled: !!f.canPaste }, { type: 'separator' }, { label: 'בחירת הכל', role: 'selectAll' });
+    else if (p.selectionText) items.push({ label: 'העתקה', role: 'copy' });
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
+  });
   wc.on('will-navigate', (e, url) => { if (sameSite(url)) return; e.preventDefault(); openOutside(url); });
   wc.on('did-fail-load', (e, code, desc, url, isMain) => {
     if (!isMain || code === -3) return;
