@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1b36">
+<meta name="robots" content="noindex">
+<title>טופס פרטים – בית הכנסת עדת ישורון</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#0c1b36;--navy2:#13284d;--gold:#d4a73a;--gold2:#f3d27a;--goldl:#fbf3dc;--bg:#f4f1ea;--line:#e7e1d3;--txt:#1b2433;--mut:#6b7280;--red:#b42318;--grn:#0b7a43}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Assistant","Rubik",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:17px}
+header{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 20px;text-align:center;border-bottom:3px solid var(--gold)}
+header img{width:84px;height:84px;object-fit:contain}
+header h1{margin:6px 0 2px;font-size:23px}
+header p{margin:0;color:var(--gold2);font-size:16px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 2px 10px rgba(12,27,54,.08)}
+h2{margin:0 0 4px;font-size:19px;color:var(--navy)}
+.mut{color:var(--mut);font-size:15px}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:16px}
+input,select{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:17px;font-family:inherit;background:#fff;color:var(--txt)}
+input:focus,select:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:6px}
+.seg{display:flex;background:var(--goldl);border-radius:10px;padding:3px;gap:3px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;font-size:15px;font-family:inherit;cursor:pointer;color:var(--txt)}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;margin-top:8px}
+.chk input{width:20px;height:20px}
+.yah{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;position:relative;background:#fffdf7}
+.del{position:absolute;left:8px;top:8px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:14px}
+.gold{background:linear-gradient(180deg,#e2b955,var(--gold));color:#1b1405}
+.light{background:var(--goldl);color:var(--navy)}
+.err{background:#fdecea;color:var(--red);border-radius:12px;padding:10px 12px;margin-top:12px;display:none}
+.ok{text-align:center;padding:30px 16px}
+.ok b{display:block;font-size:24px;color:var(--grn);margin-bottom:8px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.conv{font-size:14px;color:var(--grn);margin-top:4px;min-height:18px}
+</style>
+</head>
+<body>
+<header><img src="logo-360.png" alt="לוגו בית הכנסת עדת ישורון"><h1>בית הכנסת עדת ישורון</h1><p>טופס פרטים למתפללים</p></header>
+<main id="main">
+ <div class="card"><div class="mut">נשמח שתמלאו את הפרטים שלכם, כדי שנוכל לעדכן אתכם, לזכור ימי הולדת ולהזכיר על אזכרות. הפרטים נשמרים בבית הכנסת בלבד.</div></div>
+ <form id="f" autocomplete="on" novalidate>
+ <div class="card">
+  <h2>פרטים אישיים</h2>
+  <div class="two"><div><label for="fn">שם פרטי *</label><input id="fn" autocomplete="given-name" required></div><div><label for="ln">שם משפחה *</label><input id="ln" autocomplete="family-name" required></div></div>
+  <label for="ph">טלפון נייד *</label><input id="ph" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-1234567" required>
+  <label for="ad">כתובת</label><input id="ad" autocomplete="street-address" placeholder="רחוב, מספר, עיר">
+  <label for="kd">כהן / לוי / ישראל</label><select id="kd"><option value="">בחרו…</option><option>כהן</option><option>לוי</option><option>ישראל</option></select>
+  <label>תאריך לידה</label><div id="bdate"></div>
+ </div>
+ <div class="card">
+  <h2>אזכרות של קרובים</h2>
+  <div class="mut">נזכיר לכם לפני כל אזכרה. אפשר להוסיף כמה שרוצים.</div>
+  <div id="yahs"></div>
+  <button type="button" class="btn light" id="addY">➕ הוספת נפטר</button>
+ </div>
+ <div class="hp" aria-hidden="true"><label>אתר <input id="website" tabindex="-1" autocomplete="off"></label></div>
+ <div class="err" id="err"></div>
+ <button type="submit" class="btn gold" id="go">שליחת הפרטים</button>
+ </form>
+</main>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzxKEXlJOKUmiL9GRZ73PoG3WTuzM1GiKcUS210fqrdD7ZKCnELW0jV_XQDMIq9qsUxOg/exec';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/* ---- תאריך עברי ⇄ לועזי (לפי לוח השנה העברי של הדפדפן) ---- */
+const HM=[['תשרי','Tishri'],['חשוון','Heshvan'],['כסלו','Kislev'],['טבת','Tevet'],['שבט','Shevat'],['אדר','Adar'],['אדר א׳','Adar I'],['אדר ב׳','Adar II'],['ניסן','Nisan'],['אייר','Iyar'],['סיוון','Sivan'],['תמוז','Tamuz'],['אב','Av'],['אלול','Elul']];
+function gem(n){const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק']],T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'],O=['','א','ב','ג','ד','ה','ו','ז','ח','ט'];let r='';
+ for(const [v,c] of H)while(n>=v){r+=c;n-=v}if(n===15)r+='טו';else if(n===16)r+='טז';else r+=T[Math.floor(n/10)]+O[n%10];return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'}
+const fmt=new Intl.DateTimeFormat('en-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'});
+function hparts(d){const p=fmt.formatToParts(d),g=t=>(p.find(x=>x.type===t)||{}).value||'';return {d:+g('day'),m:g('month'),y:+String(g('year')).replace(/\D/g,'')}}
+function hebToGreg(hd,hmEn,hy){const alts=hmEn==='Adar'?['Adar','Adar II']:hmEn==='Adar I'?['Adar I','Adar']:hmEn==='Adar II'?['Adar II','Adar']:[hmEn];
+ for(const day of [hd,hd-1])for(const mm of alts){let t=Date.UTC(hy-3761,7,15);for(let i=0;i<420;i++,t+=864e5){const x=hparts(new Date(t));if(x.y===hy&&x.m===mm&&x.d===day)return new Date(t)}}return null}
+const curHY=hparts(new Date()).y;
+const iso=d=>d?d.toISOString().slice(0,10):'';
+/* ---- רכיב תאריך: לועזי או עברי ---- */
+let DN=0;
+function datePicker(el,opt){const k='d'+(DN++);let mode='g';
+ const yrs=[];for(let y=curHY;y>=curHY-110;y--)yrs.push('<option value="'+y+'">'+gem(y%1000)+'</option>');
+ el.innerHTML='<div class="seg"><button type="button" class="on" data-m="g">תאריך לועזי</button><button type="button" data-m="h">תאריך עברי</button></div>'+
+  '<div data-p="g"><input type="date" id="'+k+'g" max="'+iso(new Date())+'"><label class="chk"><input type="checkbox" id="'+k+'s"> '+(opt.ss||'אחרי השקיעה')+'</label></div>'+
+  '<div data-p="h" style="display:none"><div class="three"><select id="'+k+'d"><option value="">יום</option>'+Array.from({length:30},(_, i)=>'<option value="'+(i+1)+'">'+gem(i+1)+'</option>').join('')+'</select>'+
+  '<select id="'+k+'m"><option value="">חודש</option>'+HM.map(h=>'<option value="'+h[1]+'">'+h[0]+'</option>').join('')+'</select>'+
+  '<select id="'+k+'y"><option value="">שנה</option>'+yrs.join('')+'</select></div>'+(opt.noYear?'<label class="chk"><input type="checkbox" id="'+k+'n"> לא זוכר/ת את השנה</label>':'')+'<div class="conv" id="'+k+'c"></div></div>';
+ el.querySelectorAll('.seg button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;el.querySelectorAll('.seg button').forEach(x=>x.classList.toggle('on',x===b));
+  el.querySelector('[data-p=g]').style.display=mode==='g'?'':'none';el.querySelector('[data-p=h]').style.display=mode==='h'?'':'none'});
+ const show=()=>{const r=get();$(k+'c').textContent=r&&r.date&&mode==='h'?'= '+r.date.split('-').reverse().join('/'):''};
+ ['d','m','y'].forEach(x=>$(k+x).onchange=show);if(opt.noYear)$(k+'n').onchange=()=>{$(k+'y').disabled=$(k+'n').checked;show()};
+ function get(){if(mode==='g'){const v=$(k+'g').value;if(!v)return null;const d=new Date(v+'T00:00:00Z');if($(k+'s').checked)d.setUTCDate(d.getUTCDate()+1);return {date:iso(d),heb:'',noYear:false}}
+  const dd=+$(k+'d').value,mm=$(k+'m').value,ny=opt.noYear&&$(k+'n').checked,yy=ny?curHY:+$(k+'y').value;if(!dd||!mm||!yy)return mode==='h'&&(dd||mm)?{bad:true}:null;
+  const g=hebToGreg(dd,mm,yy);if(!g)return {bad:true};const hn=(HM.find(h=>h[1]===mm)||[''])[0];return {date:iso(g),heb:gem(dd)+' '+hn+(ny?'':' '+gem(yy%1000)),noYear:ny}}
+ return {get}}
+const birth=datePicker($('bdate'),{ss:'נולדתי אחרי השקיעה'});
+const YS=[];
+function addYah(){const w=document.createElement('div');w.className='yah';const n=YS.length;
+ w.innerHTML='<button type="button" class="del" aria-label="הסרה">✕</button><label style="margin-top:0">שם הנפטר/ת</label><input class="yn" placeholder="למשל: יוסף בן שרה">'+
+  '<label>קרבה</label><select class="yr"><option value="">בחרו…</option><option>אבא</option><option>אמא</option><option>בן/בת זוג</option><option>אח</option><option>אחות</option><option>בן</option><option>בת</option><option>סבא</option><option>סבתא</option><option>אחר</option></select>'+
+  '<label>תאריך הפטירה</label><div class="yd"></div>';
+ $('yahs').appendChild(w);const p=datePicker(w.querySelector('.yd'),{ss:'נפטר/ה אחרי השקיעה',noYear:true});const o={w,p};YS.push(o);
+ w.querySelector('.del').onclick=()=>{w.remove();YS.splice(YS.indexOf(o),1)}}
+$('addY').onclick=addYah;addYah();
+function fail(m){const e=$('err');e.textContent=m;e.style.display='block';e.scrollIntoView({block:'center'})}
+$('f').onsubmit=async ev=>{ev.preventDefault();$('err').style.display='none';
+ const name=($('fn').value.trim()+' '+$('ln').value.trim()).trim(),ph=$('ph').value.replace(/\D/g,'');
+ if(!$('fn').value.trim()||!$('ln').value.trim())return fail('נא למלא שם פרטי ושם משפחה');
+ if(!/^0?5\d{8}$|^0[2-9]\d{7}$/.test(ph))return fail('נא למלא מספר טלפון תקין');
+ const b=birth.get();if(b&&b.bad)return fail('תאריך הלידה העברי לא שלם או לא קיים');
+ const yah=[];for(const y of YS){const nm=y.w.querySelector('.yn').value.trim(),d=y.p.get();if(!nm&&!d)continue;
+  if(!nm)return fail('חסר שם של נפטר/ת');if(!d||d.bad)return fail('חסר או לא תקין תאריך הפטירה של '+nm);
+  yah.push({name:nm,rel:y.w.querySelector('.yr').value,date:d.date,heb:d.heb,noYear:d.noYear})}
+ const o={name,phone:ph,address:$('ad').value.trim(),kind:$('kd').value,birth:b?b.date:'',birthHeb:b?b.heb:'',yahrzeits:yah,website:$('website').value};
+ const btn=$('go');btn.disabled=true;btn.textContent='שולח…';
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'memberForm',args:[o]}),credentials:'omit',referrerPolicy:'no-referrer'});
+  const d=await r.json();if(!d.ok)throw new Error(d.error||'שגיאה');
+  $('main').innerHTML='<div class="card ok"><b>✔ תודה רבה!</b>'+esc(d.result&&d.result.msg||'הפרטים התקבלו.')+'<div class="mut" style="margin-top:10px">תזכו למצוות</div></div>';window.scrollTo(0,0)}
+ catch(e){btn.disabled=false;btn.textContent='שליחת הפרטים';fail(e.message&&e.message.indexOf('fetch')<0?e.message:'לא הצלחנו לשלוח. בדקו את החיבור לאינטרנט ונסו שוב.')}};
+</script>
+</body>
+</html>
