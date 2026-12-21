@@ -7,7 +7,7 @@ const fs = require('fs');
   const root = path.resolve(process.argv[2] || '.'), out = path.resolve(process.argv[3] || 'shots');
   fs.mkdirSync(out, { recursive: true });
   const errs = [];
-  const b = await chromium.launch();
+  const b = await chromium.launch(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{});
   const p = await b.newPage({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, locale: 'he-IL' });
   p.on('pageerror', e => errs.push('pageerror: ' + e));
   p.on('console', m => { if (m.type() === 'error') errs.push('console: ' + m.text()); });
@@ -19,7 +19,7 @@ const fs = require('fs');
     if (e) errs.push(n + ': ' + e);
     await p.screenshot({ path: path.join(out, 'web-' + n + '.png'), fullPage: true });
   };
-  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'setup']) {
+  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'dups', 'setup']) {
     await p.evaluate(s => openStart(s), s);
     await p.waitForTimeout(600);
     await shot(s);

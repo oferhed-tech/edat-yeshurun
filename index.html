@@ -142,7 +142,7 @@ const errBox=e=>'<div class="err">'+esc(e&&e.message?e.message:e)+'</div>';
 const demoNote=()=>DEMO?'<div class="demo">מצב הדגמה – הנתונים לדוגמה ושום דבר לא נשמר. לחיבור לגיליון: ⚙️ הגדרות.</div>':'';
 
 let D=null,TAB='home',HIST=[];
-const TITLES={home:'',shabbat:'רישום שבת',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',setup:'חיבור למערכת'};
+const TITLES={home:'',shabbat:'רישום שבת',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',setup:'חיבור למערכת'};
 const NAV=[['home','🏠','בית'],['shabbat','📖','שבת'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
 function drawNav(){const root={shabbat:1,pay:1,people:1,more:1,home:1};const cur=root[TAB]?TAB:(TAB==='card'?'people':'more');
  $('nav').innerHTML=NAV.map(t=>'<button class="'+(cur===t[0]?'on':'')+'" data-tab="'+t[0]+'" onclick="go(\''+t[0]+'\',null,true)"><span>'+t[1]+'</span>'+t[2]+'</button>').join('')}
@@ -192,7 +192,7 @@ SCREENS.more=function(){
  const it=(ic,t,d,to)=>'<div class="row click" onclick="go(\''+to+'\')"><span>'+ic+' <b>'+t+'</b><small>'+d+'</small></span><span class="mut">←</span></div>';
  $('main').innerHTML='<div class="card" style="padding:4px 14px">'+it('✍️','עלייה בודדת','עלייה עם סכום והערה, גם למתפלל חדש','aliyah')+it('⏰','חייבים ותזכורות','רשימה, סינון וסבב תזכורות בוואטסאפ','debtors')+
   it('🕯','אירועים ותזכורות','אזכרות, שמחות, אולם ופרוכות','events')+it('📅','אירוע חדש','שמחה, אזכרה או אירוע באולם','evform')+it('✏️','עריכה וביטול אירועים','כל האירועים ביומן – לשנות או לבטל','evlist')+it('🏢','יומן אולם','לוח חודשי ובדיקת זמינות','hall')+
-  it('📊','דוחות','הכנסות מול הוצאות לפי שנה','reports')+it('💸','הוצאה חדשה','עם צילום חשבונית','expense')+it('👷','משכורות לחודש','יצירת שורות משכורת','payroll')+it('⚙️','חיבור למערכת','כתובת המנוע וקוד הגישה','setup')+'</div>';
+  it('🧩','בדיקת כפילויות','כרטיסים כפולים או דומים – מיזוג או סימון "לא כפול"','dups')+it('📊','דוחות','הכנסות מול הוצאות לפי שנה','reports')+it('💸','הוצאה חדשה','עם צילום חשבונית','expense')+it('👷','משכורות לחודש','יצירת שורות משכורת','payroll')+it('⚙️','חיבור למערכת','כתובת המנוע וקוד הגישה','setup')+'</div>';
 };
 /* ---------- רישום שבת ---------- */
 const SH_TYPES=['כהן','לוי','שלישי','רביעי','חמישי','סמוך','משלים','מפטיר','פתיחת ההיכל','הגבהה','הולכת ספר תורה','גם העולה','נדבה','נדבה'];
@@ -421,12 +421,14 @@ const digs=s=>String(s||'').replace(/\D/g,'');
 function findMember(n){const t=normN(n);return (D.members||[]).find(m=>normN(m)===t)||''}
 function levD(a,b){if(Math.abs(a.length-b.length)>2)return 9;const d=Array.from({length:b.length+1},(_,i)=>i);
  for(let i=1;i<=a.length;i++){let p=d[0];d[0]=i;for(let j=1;j<=b.length;j++){const t=d[j];d[j]=Math.min(d[j]+1,d[j-1]+1,p+(a[i-1]===b[j-1]?0:1));p=t}}return d[b.length]}
-// כמו במנוע: אותו טלפון, אותן מילים בסדר אחר, או שם דומה
-function similarPeople(name,phone){const n=normN(name),ns=n.split(' ').sort().join(' '),ph=digs(phone).slice(-9),out=[];
+const NICK={'יעקוב':'יעקב','קובי':'יעקב','גקי':'יעקב','איציק':'יצחק','מוישי':'משה','מומי':'שלמה','שלומי':'שלמה','אלי':'אליהו','יוסי':'יוסף','שמוליק':'שמואל','מולי':'שמואל','דודי':'דוד','רפי':'רפאל','מוטי':'מרדכי','אבי':'אברהם','דני':'דניאל','בני':'בנימין','אהרן':'אהרון','הלוי':'לוי','הכהן':'כהן'};
+const nickKey=s=>normN(String(s||'').replace(/["'״׳`]/g,'')).split(' ').filter(Boolean).map(w=>NICK[w]||w).sort().join(' ');
+// כמו במנוע: אותו טלפון, אותן מילים בסדר אחר / כינוי (קובי=יעקב), או שם דומה
+function similarPeople(name,phone){const n=normN(name),ns=nickKey(name),ph=digs(phone).slice(-9),out=[];
  const list=(D.people&&D.people.length?D.people:(D.members||[]).map(x=>({name:x})));
  list.forEach(p=>{const m=normN(p.name);if(!m||m===n)return;let why='';
   if(ph.length>=9&&digs(p.phone).slice(-9)===ph)why='אותו טלפון';
-  else if(m.split(' ').sort().join(' ')===ns)why='אותן מילים בסדר אחר';
+  else if(nickKey(p.name)===ns)why='אותו שם בכתיב, כינוי או סדר אחר';
   else if(levD(m,n)<=2||(Math.min(m.length,n.length)>=4&&(m.includes(n)||n.includes(m))))why='שם דומה';
   if(why)out.push({name:p.name,why})});return out.slice(0,5)}
 const phoneOk=p=>/^(0[2-9]\d{7,8}|972[2-9]\d{7,8})$/.test(digs(p));
@@ -446,9 +448,33 @@ function newPersonDialog(typed,phone,extra){return new Promise(res=>{const sim=s
 // מחזיר {name} של כרטיס קיים או חדש, {extra:true} לכפתור הנוסף, או null בביטול
 async function ensurePerson(typed,phone,extra){const hit=findMember(typed);if(hit)return {name:hit};
  const r=await newPersonDialog(typed,phone,extra);if(!r)return null;if(r.extra)return r;if(r.pick)return {name:r.pick,picked:true};
- const c=await call('addMemberApp',{name:r.name,phone:r.phone});const nm=(c&&c.name)||r.name;
+ let c=await call('addMemberApp',{name:r.name,phone:r.phone});
+ if(c&&c.status==='phone'){if(await ask(c.msg+'.\nלהשתמש בכרטיס הקיים שלו?','כן, זה הוא','לא'))return {name:c.name,picked:true};return null}
+ if(c&&c.status==='similar'){const ch=await pickSimilar(r.name,c.list);if(!ch)return null;if(ch.pick)return {name:ch.pick,picked:true};c=await call('addMemberApp',{name:r.name,phone:r.phone,force:true})}
+ if(c&&c.status==='needSuffix'){await info(c.msg);return null}
+ const nm=(c&&c.name)||r.name;
  if(!D.members.includes(nm))D.members.push(nm);if(D.people&&!D.people.some(p=>p.name===nm))D.people.push({name:nm,phone:r.phone,kind:'מזדמן'});
  return {name:nm,phone:r.phone,created:c&&c.status==='ok'}}
+function pickSimilar(name,list){return new Promise(res=>{const m=document.createElement('div');m.className='mask';
+ m.innerHTML='<div class="sheet"><p><b>נמצאו כרטיסים דומים ל"'+esc(name)+'"</b></p><div class="mut">האם זה אחד מהם?</div>'+
+  list.map((c,i)=>'<button class="btn grn sm" data-i="'+i+'">כן – '+esc(c.name)+(c.phone?' · '+esc(c.phone):'')+' ('+esc(c.why)+')</button>').join('')+
+  '<div class="btns"><button class="btn gold" id="psNew">זה אדם אחר – לפתוח כרטיס חדש</button><button class="btn light" id="psNo">ביטול</button></div></div>';
+ document.body.appendChild(m);const done=v=>{m.remove();res(v)};
+ m.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>done({pick:list[Number(b.dataset.i)].name}));
+ m.querySelector('#psNew').onclick=()=>done({force:true});m.querySelector('#psNo').onclick=()=>done(null);m.onclick=e=>{if(e.target===m)done(null)}})}
+/* ---------- בדיקת כפילויות ---------- */
+let DUPS=[];
+SCREENS.dups=async function(){$('main').innerHTML='<div class="empty">בודק…</div>';
+ try{DUPS=await call('dupReportApp')||[]}catch(e){$('main').innerHTML=errBox(e);return}drawDups()};
+function drawDups(){const p=x=>'<div><b>'+esc(x.name)+'</b><small class="mut"> '+esc([x.phone,x.id].filter(Boolean).join(' · '))+'</small></div>';
+ $('main').innerHTML=demoNote()+'<div class="mut" style="margin-bottom:8px">'+(DUPS.length?'נמצאו '+DUPS.length+' זוגות לבדיקה. "לא כפול" – הזוג לא יופיע שוב. "מיזוג" – כל העליות, התשלומים והאירועים עוברים לכרטיס שבוחרים להשאיר.':'')+'</div>'+
+  (DUPS.map((d,i)=>'<div class="card"><div class="chip gold">'+esc(d.why)+'</div>'+p(d.a)+p(d.b)+
+   '<div class="btns"><button class="btn light sm" onclick="dupMerge('+i+',\'a\')">מיזוג – להשאיר את '+esc(d.a.name)+'</button><button class="btn light sm" onclick="dupMerge('+i+',\'b\')">מיזוג – להשאיר את '+esc(d.b.name)+'</button><button class="btn light sm" onclick="dupIgnore('+i+')">✔ לא כפול</button></div></div>').join('')||'<div class="ok">✔ לא נמצאו כרטיסים כפולים</div>')+
+  '<button class="btn light sm" onclick="SCREENS.dups()">🔄 בדיקה מחדש</button>'}
+async function dupIgnore(i){const d=DUPS[i];try{await call('dupIgnoreApp',{a:d.a.id||d.a.name,b:d.b.id||d.b.name});DUPS.splice(i,1);drawDups();toast('סומן: לא כפולים')}catch(e){info(e.message)}}
+async function dupMerge(i,k){const d=DUPS[i],keep=d[k],drop=d[k==='a'?'b':'a'];
+ if(!(await ask('למזג את "'+drop.name+'" לתוך "'+keep.name+'"?\n\nכל העליות, התשלומים, האירועים והאזכרות של "'+drop.name+'" יעברו ל"'+keep.name+'", והכרטיס "'+drop.name+'" יימחק.','כן, למזג','לא')))return;
+ try{const r=await call('mergeMembersApp',{keep:keep.id,drop:drop.id});toast((r&&r.msg)||'מוזג');await refresh();SCREENS.dups()}catch(e){info(e.message)}}
 SCREENS.evform=function(pre){const types=(D.evTypes&&D.evTypes.length)?D.evTypes:['בר מצווה','ברית','חתונה','אזכרה','אחר'];
  $('main').innerHTML=demoNote()+'<div class="card"><label style="margin-top:0">סוג אירוע</label><select id="ek" onchange="evK()">'+types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="yah">🕯 אזכרה שנתית (תזכורת בלבד, בלי אולם)</option></select>'+
   '<label id="edl">תאריך</label><input id="ed" type="date" value="'+esc(pre||D.today||todayISO())+'">'+
@@ -585,7 +611,7 @@ function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.sl
   getReports:{year:Number(a[0])||y,total:73724,count:207,exp:11487,sal:30300,net:31937,methods:[{k:'מזומן',v:67744},{k:'העברה בנקאית',v:4798},{k:"צ'ק",v:1182}],cats:[{k:'עליות ומצוות',v:49456},{k:'פרנסה שנתית',v:17650},{k:'אולם',v:4200},{k:'תרומה',v:2198},{k:'כסא',v:220}],
    months:Array.from({length:12},(_,i)=>i===9?{inc:47812,exp:5200,sal:10100}:i===10?{inc:19864,exp:3900,sal:10100}:i===11?{inc:6048,exp:2387,sal:10100}:{inc:0,exp:0,sal:0})},
   saveShabbat:{saved:(a[2]||[]).length,unknown:[]},payment:{status:'ok',no:223,amount:Number((a[0]||{}).amount)||0,pdf:'',wa:'https://wa.me/',hasPhone:true},
-  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},updateHallApp:{msg:'האירוע עודכן'},cancelHallApp:{msg:'האירוע בוטל'},
+  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},updateHallApp:{msg:'האירוע עודכן'},dupReportApp:[{why:'אותו שם בכתיב, כינוי או סדר אחר',a:{id:'M0003',name:'ישראלי יעקב',phone:'0500000003'},b:{id:'M0009',name:'קובי ישראלי',phone:''}}],dupIgnoreApp:{msg:'סומן'},mergeMembersApp:{msg:'הכרטיסים מוזגו'},cancelHallApp:{msg:'האירוע בוטל'},
   listHallApp:[{row:4,date:addDays(t,4),type:'בר מצווה',person:'ישראלי יעקב',phone:'0500000003',price:800,notes:'',start:'18:00',end:'22:00',paid:0,status:'לא שולם',inHall:true,deceased:''},{row:5,date:addDays(t,9),type:'אזכרה / כיבוד',person:'כהן אברהם',phone:'',price:200,notes:'',start:'19:30',end:'',paid:200,status:'שולם',inHall:true,deceased:'משה בן שרה'},{row:6,date:addDays(t,-12),type:'ברית',person:'לוי יצחק',phone:'',price:'',notes:'',start:'',end:'',paid:0,status:'',inHall:false,deceased:''}],markReminded:true,
   generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
  return new Promise(res=>setTimeout(()=>res(JSON.parse(JSON.stringify(R[fn]!==undefined?R[fn]:null))),120))}
