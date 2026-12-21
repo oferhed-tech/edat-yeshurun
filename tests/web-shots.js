@@ -19,7 +19,7 @@ const fs = require('fs');
     if (e) errs.push(n + ': ' + e);
     await p.screenshot({ path: path.join(out, 'web-' + n + '.png'), fullPage: true });
   };
-  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'dups', 'setup']) {
+  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'dups', 'memedit', 'setup']) {
     await p.evaluate(s => openStart(s), s);
     await p.waitForTimeout(600);
     await shot(s);

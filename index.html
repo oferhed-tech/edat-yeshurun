@@ -142,7 +142,7 @@ const errBox=e=>'<div class="err">'+esc(e&&e.message?e.message:e)+'</div>';
 const demoNote=()=>DEMO?'<div class="demo">מצב הדגמה – הנתונים לדוגמה ושום דבר לא נשמר. לחיבור לגיליון: ⚙️ הגדרות.</div>':'';
 
 let D=null,TAB='home',HIST=[];
-const TITLES={home:'',shabbat:'רישום שבת',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',setup:'חיבור למערכת'};
+const TITLES={home:'',shabbat:'רישום שבת',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',memedit:'פרטי מתפלל',setup:'חיבור למערכת'};
 const NAV=[['home','🏠','בית'],['shabbat','📖','שבת'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
 function drawNav(){const root={shabbat:1,pay:1,people:1,more:1,home:1};const cur=root[TAB]?TAB:(TAB==='card'?'people':'more');
  $('nav').innerHTML=NAV.map(t=>'<button class="'+(cur===t[0]?'on':'')+'" data-tab="'+t[0]+'" onclick="go(\''+t[0]+'\',null,true)"><span>'+t[1]+'</span>'+t[2]+'</button>').join('')}
@@ -308,7 +308,7 @@ async function sendAl(force,pick){
   const nw=document.createElement('button');nw.className='btn light sm';nw.textContent='לא – זה מתפלל חדש';nw.onclick=()=>{AL_FORCE=true;$('aphw').style.display='block';box.innerHTML='<div class="err">הקלידו טלפון של המתפלל החדש ולחצו שמור.</div>'};box.appendChild(nw)}}
 /* ---------- מתפללים וכרטיס ---------- */
 SCREENS.people=function(){
- $('main').innerHTML=demoNote()+'<input id="q" placeholder="🔍 חיפוש לפי שם או טלפון" oninput="drawPeople()"><div class="seg" id="pf"><button class="on" data-f="all">כולם</button><button data-f="debt">עם חוב</button><button data-f="cas">מזדמנים</button></div><div class="card" id="plist" style="padding:4px 14px"></div>';
+ $('main').innerHTML=demoNote()+'<button class="btn gold" onclick="go(\'memedit\')">➕ פתיחת כרטיס חדש</button><input id="q" placeholder="🔍 חיפוש לפי שם או טלפון" oninput="drawPeople()"><div class="seg" id="pf"><button class="on" data-f="all">כולם</button><button data-f="debt">עם חוב</button><button data-f="cas">מזדמנים</button></div><div class="card" id="plist" style="padding:4px 14px"></div>';
  $('pf').onclick=e=>{const b=e.target.closest('button');if(!b)return;[...$('pf').children].forEach(x=>x.classList.toggle('on',x===b));drawPeople()};drawPeople()};
 function drawPeople(){const q=val('q').trim();const f=($('pf').querySelector('.on')||{dataset:{}}).dataset.f;
  let list=(D.people&&D.people.length?D.people:(D.members||[]).map(n=>({name:n})));
@@ -323,13 +323,36 @@ SCREENS.card=async function(name){
   '<div class="stats" style="margin-top:6px"><div class="stat"><small>סה״כ חיובים</small><b>'+money(c.charges)+'</b></div><div class="stat grn"><small>שולם</small><b>'+money(c.paid)+'</b></div><div class="stat red"><small>יתרה</small><b>'+money(c.balance)+'</b></div><div class="stat"><small>תרומות / אחר</small><b>'+money(c.donations)+'</b></div></div>'+
   '<div class="row"><span>טלפון</span><span>'+(c.phone?'<a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>':'—')+'</span></div><div class="row"><span>כתובת</span><span>'+esc(c.address||'—')+'</span></div>'+
   (c.hebBirth||c.birth?'<div class="row"><span>תאריך לידה</span><span>'+esc([c.birth,c.hebBirth].filter(Boolean).join(' · '))+'</span></div>':'')+'</div>'+
-  '<div class="btns">'+(c.wa?'<a class="btn grn" href="'+esc(c.wa)+'" target="_blank" rel="noopener">💬 וואטסאפ</a>':'')+'<button class="btn gold" id="cardPay">🧾 קבלה</button></div>';
+  '<div class="btns">'+(c.wa?'<a class="btn grn" href="'+esc(c.wa)+'" target="_blank" rel="noopener">💬 וואטסאפ</a>':'')+'<button class="btn gold" id="cardPay">🧾 קבלה</button><button class="btn light" id="cardEd">✏️ עריכת פרטים</button></div>';
  if(c.open&&c.open.length){let ot=0;c.open.forEach(o=>ot+=Number(o.open)||0);h+='<h2>פירוט יתרת חוב</h2><div class="card" style="padding:4px 14px">'+c.open.map(o=>'<div class="row"><span>'+esc(o.label)+'<small>'+esc(o.date||'')+(o.paid>0?' · שולם '+money(o.paid)+' מתוך '+money(o.amount):'')+'</small></span><span class="red">'+money(o.open)+'</span></div>').join('')+'<div class="row"><b>סה״כ פתוח</b><b class="red">'+money(ot)+'</b></div></div>';
   if(c.balance<ot-0.009)h+='<div class="mut" style="margin:6px 2px">יש זיכוי של '+money(ot-c.balance)+' שעדיין לא שויך לחיוב.</div>'}
  if(c.annual&&c.annual.length)h+='<h2>פרנסה שנתית</h2><div class="card" style="padding:4px 14px">'+c.annual.map(a=>'<div class="row"><span>'+esc(a.year)+'<small>'+esc(a.status||'')+'</small></span><span>'+money(a.paid)+' / '+money(a.pledge)+'</span></div>').join('')+'</div>';
  if(c.events&&c.events.length)h+='<h2>אירועים ואזכרות</h2><div class="card" style="padding:4px 14px">'+c.events.map(x=>'<div class="row"><span>'+esc((x.icon||'')+' '+x.label)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</span><span class="'+(x.future?'':'mut')+'">'+esc(x.date)+'</span></div>').join('')+'</div>';
  h+='<h2>תשלומים אחרונים</h2><div class="card" style="padding:4px 14px">'+((c.payments||[]).map(p=>'<div class="row"'+(p.cancelled?' style="text-decoration:line-through;color:#999"':'')+'><span>קבלה '+esc(p.no)+'<small>'+esc(p.date)+' · '+esc(p.cat)+(p.detail?' · '+esc(p.detail):'')+'</small></span><b>'+money(p.amount)+'</b></div>').join('')||'<div class="empty">אין תשלומים</div>')+'</div>';
- $('main').innerHTML=h;$('cardPay').onclick=()=>go('pay',c.name)};
+ $('main').innerHTML=h;$('cardPay').onclick=()=>go('pay',c.name);$('cardEd').onclick=()=>go('memedit',c.name)};
+/* ---------- פתיחה / עריכה של כרטיס ---------- */
+SCREENS.memedit=async function(name){let m={id:'',name:'',phone:'',address:'',birth:'',kind:'',type:'',notes:''};
+ if(name){$('main').innerHTML='<div class="empty">טוען…</div>';try{m=await call('getMemberEditApp',name)}catch(e){$('main').innerHTML=errBox(e);return}}
+ const sel=(id,arr,v)=>'<select id="'+id+'">'+arr.map(x=>'<option'+(x===v?' selected':'')+'>'+esc(x)+'</option>').join('')+'</select>';
+ $('main').innerHTML=demoNote()+'<div class="card">'+(m.id?'':'<div class="mut">כרטיס מתפלל חדש. המערכת בודקת שאין כבר כרטיס עם אותו טלפון או שם דומה.</div>')+
+  '<label'+(m.id?' style="margin-top:0"':'')+'>שם מלא</label><input id="meN" value="'+esc(m.name)+'">'+
+  '<label>טלפון'+(m.id?'':' (חובה)')+'</label><input id="meP" type="tel" inputmode="tel" dir="ltr" value="'+esc(m.phone)+'">'+
+  '<label>כתובת</label><input id="meA" value="'+esc(m.address)+'">'+
+  '<div class="two"><div><label>תאריך לידה</label><input id="meB" type="date" value="'+esc(m.birth)+'"></div><div><label>כהן / לוי / ישראל</label>'+sel('meK',['','כהן','לוי','ישראל'],m.kind)+'</div></div>'+
+  '<label>סוג מתפלל</label>'+sel('meT',['','קבוע','מזדמן'],m.type)+
+  '<label>הערות</label><textarea id="meO" rows="2">'+esc(m.notes)+'</textarea>'+
+  '<button class="btn gold" id="meGo">💾 '+(m.id?'שמירת השינויים':'פתיחת הכרטיס')+'</button><div id="res"></div></div>'+
+  (m.id?'<div class="mut" style="margin:6px 2px">שינוי שם מתעדכן אוטומטית בכל העליות, התשלומים והאירועים של המתפלל.</div>':'');
+ $('meGo').onclick=()=>saveMem(m)};
+async function saveMem(m,force){const o={id:m.id,name:normN(val('meN')),phone:val('meP').trim(),address:val('meA').trim(),birth:val('meB'),kind:val('meK'),type:val('meT'),notes:val('meO').trim(),force:!!force};
+ if(!o.name)return info('חסר שם');if(!m.id&&!o.phone)return info('בכרטיס חדש חובה טלפון');if(o.phone&&!phoneOk(o.phone))return info('מספר הטלפון לא תקין (למשל 0501234567)');
+ const b=$('meGo');busy(b,true);let r;
+ try{r=await call('saveMemberApp',o)}catch(e){busy(b,false);$('res').innerHTML=errBox(e);return}busy(b,false);
+ if(r&&r.status==='phone'){if(await ask(r.msg+'.\nלפתוח את הכרטיס הקיים שלו?','כן','לא'))go('card',r.name);return}
+ if(r&&r.status==='exists'){await info('כבר יש כרטיס בשם "'+r.name+'"');go('card',r.name);return}
+ if(r&&r.status==='similar'){const ch=await pickSimilar(o.name,r.list);if(!ch)return;if(ch.pick)return go('card',ch.pick);return saveMem(m,true)}
+ if(r&&r.status==='needSuffix')return info(r.msg);
+ await refresh();toast(m.id?'הפרטים נשמרו':'הכרטיס נפתח');HIST.pop();go('card',(r&&r.name)||o.name)}
 /* ---------- חייבים ---------- */
 let DEB=[];
 SCREENS.debtors=async function(){$('main').innerHTML='<div class="empty">טוען…</div>';
@@ -535,7 +558,19 @@ SCREENS.expense=function(){IMG=null;
   '<div class="two"><div><label>אמצעי תשלום</label><select id="xm">'+opts(D.methods)+'</select></div><div><label>מס׳ אסמכתא</label><input id="xr"></div></div>'+
   '<label>תאריך</label><input id="xt" type="date" value="'+esc(D.today||todayISO())+'">'+
   '<label>📷 צילום חשבונית (לא חובה)</label><input id="xf" type="file" accept="image/*" onchange="prevImg()"><div id="xpv"></div>'+
-  '<button class="btn gold" id="xGo" onclick="sendExp()">💾 שמור הוצאה</button><div id="res"></div></div>'};
+  '<button class="btn gold" id="xGo" onclick="sendExp()">💾 שמור הוצאה</button><div id="res"></div></div><h2>הוצאות עד היום</h2><div id="exH"><div class="empty">טוען…</div></div>';loadExpHist()};
+let EXH={list:[],m:''};
+async function loadExpHist(){try{EXH.list=await call('listExpensesApp')||[]}catch(e){if($('exH'))$('exH').innerHTML=errBox(e);return}drawExpHist()}
+const monthsOf=(arr,k)=>[...new Set(arr.map(x=>String(x[k]||'').slice(0,7)).filter(Boolean))].sort().reverse();
+const mName=ym=>{const p=String(ym).split('-');return p.length>1?MN[Number(p[1])-1]+' '+p[0]:ym};
+function sumBy(arr,key,valk){const o={};arr.forEach(x=>{const k=x[key]||'—';o[k]=(o[k]||0)+(Number(x[valk])||0)});return Object.entries(o).sort((a,b)=>b[1]-a[1])}
+function drawExpHist(){if(!$('exH'))return;const all=EXH.list,ms=monthsOf(all,'date');const l=all.filter(x=>!EXH.m||String(x.date).startsWith(EXH.m));
+ let tot=0;l.forEach(x=>tot+=Number(x.amount)||0);const byM=sumBy(all.map(x=>Object.assign({m:String(x.date).slice(0,7)},x)),'m','amount').sort((a,b)=>b[0].localeCompare(a[0]));
+ $('exH').innerHTML='<select id="exM" onchange="EXH.m=this.value;drawExpHist()"><option value="">כל התקופה</option>'+ms.map(m=>'<option value="'+m+'"'+(m===EXH.m?' selected':'')+'>'+esc(mName(m))+'</option>').join('')+'</select>'+
+  '<div class="stats"><div class="stat red"><small>סה״כ הוצאות'+(EXH.m?' בחודש':'')+'</small><b>'+money(tot)+'</b></div><div class="stat"><small>מספר הוצאות</small><b>'+l.length+'</b></div></div>'+
+  (EXH.m?'':'<div class="card" style="padding:4px 14px"><h3>לפי חודש</h3>'+byM.map(e=>'<div class="row"><span>'+esc(mName(e[0]))+'</span><b>'+money(e[1])+'</b></div>').join('')+'</div>')+
+  '<div class="card" style="padding:4px 14px"><h3>לפי קטגוריה</h3>'+sumBy(l,'cat','amount').map(e=>'<div class="row"><span>'+esc(e[0])+'</span><b>'+money(e[1])+'</b></div>').join('')+'</div>'+
+  '<div class="card" style="padding:4px 14px"><h3>פירוט</h3>'+(l.map(x=>'<div class="row"><span>'+esc(x.cat)+(x.vendor?' · '+esc(x.vendor):'')+'<small>'+esc([x.date?x.date.split('-').reverse().join('/'):'',x.detail,x.status!=='שולם'?x.status:'',x.method].filter(Boolean).join(' · '))+'</small></span><b>'+money(x.amount)+'</b></div>').join('')||'<div class="empty">אין הוצאות</div>')+'</div>'}
 function prevImg(){IMG=null;const f=$('xf').files[0];if(!f)return;$('xpv').innerHTML='<div class="mut">מכין תמונה…</div>';
  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const mx=1600,k=Math.min(1,mx/Math.max(im.width,im.height));const cv=document.createElement('canvas');cv.width=Math.round(im.width*k);cv.height=Math.round(im.height*k);cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);const u=cv.toDataURL('image/jpeg',.72);IMG={data:u.split(',')[1],mime:'image/jpeg',ext:'.jpg'};$('xpv').innerHTML='<img src="'+u+'" style="max-width:100%;max-height:200px;margin-top:8px;border-radius:12px" alt="">'};im.onerror=()=>$('xpv').innerHTML='<div class="err">לא ניתן לקרוא את התמונה</div>';im.src=rd.result};rd.readAsDataURL(f)}
 async function sendExp(){const o={cat:val('xc'),type:val('xy'),vendor:val('xv'),detail:val('xd'),amount:val('xa'),status:val('xs'),method:val('xm'),ref:val('xr'),date:val('xt'),photo:IMG};
@@ -546,7 +581,16 @@ async function sendExp(){const o={cat:val('xc'),type:val('xy'),vendor:val('xv'),
 SCREENS.payroll=function(){const t=String(D.today||todayISO());
  $('main').innerHTML=demoNote()+'<div class="card"><h3>👷 יצירת משכורות לחודש</h3><div class="mut">נוצרת שורה לכל עובד פעיל מרשימת העובדים, עם השכר הבסיסי וסטטוס "ממתין". עובד שכבר יש לו שורה לאותו חודש – מדלגים עליו, כך שאין כפילויות.</div>'+
   '<div class="two"><div><label>חודש</label><select id="wm">'+MN.map((n,i)=>'<option value="'+(i+1)+'"'+(i+1===Number(t.slice(5,7))?' selected':'')+'>'+n+'</option>').join('')+'</select></div><div><label>שנה</label><input id="wy" type="number" value="'+t.slice(0,4)+'"></div></div>'+
-  '<button class="btn gold" id="wGo" onclick="sendPayroll()">יצירת שורות משכורת</button><div id="res"></div></div>'};
+  '<button class="btn gold" id="wGo" onclick="sendPayroll()">יצירת שורות משכורת</button><div id="res"></div></div><h2>משכורות עד היום</h2><div id="saH"><div class="empty">טוען…</div></div>';loadSalHist()};
+let SAH={list:[],m:''};
+async function loadSalHist(){try{SAH.list=await call('listSalariesApp')||[]}catch(e){if($('saH'))$('saH').innerHTML=errBox(e);return}drawSalHist()}
+function drawSalHist(){if(!$('saH'))return;const all=SAH.list,ms=monthsOf(all,'month');const l=all.filter(x=>!SAH.m||x.month===SAH.m);
+ let tot=0,pend=0;l.forEach(x=>{tot+=Number(x.net)||0;if(x.status&&x.status!=='שולם')pend+=Number(x.net)||0});
+ $('saH').innerHTML='<select id="saM" onchange="SAH.m=this.value;drawSalHist()"><option value="">כל התקופה</option>'+ms.map(m=>'<option value="'+m+'"'+(m===SAH.m?' selected':'')+'>'+esc(mName(m))+'</option>').join('')+'</select>'+
+  '<div class="stats"><div class="stat red"><small>סה״כ משכורות (נטו)</small><b>'+money(tot)+'</b></div><div class="stat"><small>ממתין לתשלום</small><b>'+money(pend)+'</b></div></div>'+
+  (SAH.m?'':'<div class="card" style="padding:4px 14px"><h3>לפי חודש</h3>'+sumBy(all,'month','net').sort((a,b)=>b[0].localeCompare(a[0])).map(e=>'<div class="row"><span>'+esc(mName(e[0]))+'</span><b>'+money(e[1])+'</b></div>').join('')+'</div>')+
+  '<div class="card" style="padding:4px 14px"><h3>לפי עובד</h3>'+sumBy(l.map(x=>Object.assign({},x,{worker:String(x.worker).trim()})),'worker','net').map(e=>'<div class="row"><span>'+esc(e[0])+'</span><b>'+money(e[1])+'</b></div>').join('')+'</div>'+
+  '<div class="card" style="padding:4px 14px"><h3>פירוט</h3>'+(l.map(x=>'<div class="row"><span>'+esc(x.worker)+'<small>'+esc([mName(x.month),x.gross?'ברוטו '+money(x.gross):'',x.ded?'ניכויים '+money(x.ded):'',x.addNote,x.status,x.note].filter(Boolean).join(' · '))+'</small></span><b>'+money(x.net)+'</b></div>').join('')||'<div class="empty">אין משכורות</div>')+'</div>'}
 async function sendPayroll(){const m=Number(val('wm')),y=Number(val('wy'));
  if(!(await ask('ליצור שורות משכורת ל'+MN[m-1]+' '+y+'?','ליצור','ביטול')))return;const b=$('wGo');busy(b,true);
  try{const r=await call('generatePayroll',y,m);$('res').innerHTML=r.added?'<div class="ok">✔ נוצרו '+r.added+' שורות משכורת לחודש '+esc(r.month)+(r.skipped?' ('+r.skipped+' כבר היו קיימות)':'')+(DEMO?' (הדגמה)':'')+'.<br>אפשר להשלים ניכויים ותוספות בגיליון, ואחרי התשלום לעדכן "שולם".</div>':'<div class="ok">לכל העובדים הפעילים כבר יש שורת משכורת לחודש '+esc(r.month)+'. לא נוסף כלום.</div>'}
@@ -611,7 +655,7 @@ function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.sl
   getReports:{year:Number(a[0])||y,total:73724,count:207,exp:11487,sal:30300,net:31937,methods:[{k:'מזומן',v:67744},{k:'העברה בנקאית',v:4798},{k:"צ'ק",v:1182}],cats:[{k:'עליות ומצוות',v:49456},{k:'פרנסה שנתית',v:17650},{k:'אולם',v:4200},{k:'תרומה',v:2198},{k:'כסא',v:220}],
    months:Array.from({length:12},(_,i)=>i===9?{inc:47812,exp:5200,sal:10100}:i===10?{inc:19864,exp:3900,sal:10100}:i===11?{inc:6048,exp:2387,sal:10100}:{inc:0,exp:0,sal:0})},
   saveShabbat:{saved:(a[2]||[]).length,unknown:[]},payment:{status:'ok',no:223,amount:Number((a[0]||{}).amount)||0,pdf:'',wa:'https://wa.me/',hasPhone:true},
-  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},updateHallApp:{msg:'האירוע עודכן'},dupReportApp:[{why:'אותו שם בכתיב, כינוי או סדר אחר',a:{id:'M0003',name:'ישראלי יעקב',phone:'0500000003'},b:{id:'M0009',name:'קובי ישראלי',phone:''}}],dupIgnoreApp:{msg:'סומן'},mergeMembersApp:{msg:'הכרטיסים מוזגו'},cancelHallApp:{msg:'האירוע בוטל'},
+  addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},updateHallApp:{msg:'האירוע עודכן'},dupReportApp:[{why:'אותו שם בכתיב, כינוי או סדר אחר',a:{id:'M0003',name:'ישראלי יעקב',phone:'0500000003'},b:{id:'M0009',name:'קובי ישראלי',phone:''}}],dupIgnoreApp:{msg:'סומן'},listExpensesApp:[{date:addDays(t,-2),cat:'חשמל',vendor:'חברת החשמל',detail:'חשבון דו-חודשי',amount:1189,status:'שולם',method:'הוראת קבע'},{date:addDays(t,-9),cat:'כיבוד',vendor:'מאפיה',detail:'חלות',amount:40,status:'שולם',method:'מזומן'},{date:addDays(t,-40),cat:'תחזוקה ותיקונים',vendor:'אינסטלטור',detail:'',amount:350,status:'שולם',method:'מזומן'}],listSalariesApp:[{month:t.slice(0,7),worker:'שמש',gross:2500,ded:0,net:2500,status:'שולם',addNote:'',note:''},{month:t.slice(0,7),worker:'חזן',gross:0,ded:0,net:1200,status:'ממתין',addNote:'',note:''}],getMemberEditApp:{id:'M0001',name:a[0]||'כהן אברהם',phone:'0500000001',address:'רחוב לדוגמה 1',birth:'',kind:'כהן',type:'קבוע',notes:''},saveMemberApp:{status:'ok',name:(a[0]||{}).name},mergeMembersApp:{msg:'הכרטיסים מוזגו'},cancelHallApp:{msg:'האירוע בוטל'},
   listHallApp:[{row:4,date:addDays(t,4),type:'בר מצווה',person:'ישראלי יעקב',phone:'0500000003',price:800,notes:'',start:'18:00',end:'22:00',paid:0,status:'לא שולם',inHall:true,deceased:''},{row:5,date:addDays(t,9),type:'אזכרה / כיבוד',person:'כהן אברהם',phone:'',price:200,notes:'',start:'19:30',end:'',paid:200,status:'שולם',inHall:true,deceased:'משה בן שרה'},{row:6,date:addDays(t,-12),type:'ברית',person:'לוי יצחק',phone:'',price:'',notes:'',start:'',end:'',paid:0,status:'',inHall:false,deceased:''}],markReminded:true,
   generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
  return new Promise(res=>setTimeout(()=>res(JSON.parse(JSON.stringify(R[fn]!==undefined?R[fn]:null))),120))}
