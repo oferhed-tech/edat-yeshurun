@@ -21,7 +21,8 @@ body{font-family:"Segoe UI","Assistant","Rubik",Arial,sans-serif;background:var(
 .bar{display:none;align-items:center;gap:10px;max-width:1100px;margin:auto}
 .bar b{font-size:19px}
 .back{background:rgba(255,255,255,.14);border:0;color:#fff;font-size:20px;border-radius:12px;width:40px;height:40px;cursor:pointer}
-.compact .hrow{display:none}.compact .bar{display:flex}.compact{padding-bottom:14px}
+.htime{max-width:1100px;margin:10px auto 0;display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}.htime .clk{font-size:30px;font-weight:700;letter-spacing:1px;font-variant-numeric:tabular-nums}.htime .dts{font-size:14px;line-height:1.35}.htime .dts small{color:var(--gold2);display:block}.htime .zm{display:flex;flex-wrap:wrap;gap:6px;width:100%}.htime .zm span{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:10px;padding:4px 9px;font-size:13px}.htime .zm b{color:var(--gold2);font-weight:700}
+.compact .htime{display:none}.compact .hrow{display:none}.compact .bar{display:flex}.compact{padding-bottom:14px}
 .wrap{max-width:1100px;margin:auto;padding:14px 14px 20px}
 .stats{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 .stat{background:var(--card);border-radius:16px;padding:14px 12px;box-shadow:var(--sh);border-top:3px solid var(--gold)}
@@ -60,8 +61,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-col
 .seg{display:flex;gap:6px;margin-top:10px;flex-wrap:wrap}
 .seg button{flex:1;min-width:60px;padding:9px 6px;border-radius:12px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;font-family:inherit;cursor:pointer}
 .seg button.on{background:var(--navy);color:#fff;border-color:var(--navy)}
-.shr{display:grid;grid-template-columns:1.1fr 1.8fr .9fr;gap:6px}
-.shr input{padding:10px;font-size:15px}
+.shr{display:grid;grid-template-columns:1.5fr 1.6fr .8fr;gap:6px}
+.shr input{padding:10px 8px;font-size:15px}
 .shn{margin-top:6px;padding:8px 10px!important;font-size:14px!important}
 .bar-in{height:6px;background:#eee;border-radius:3px;margin:4px 0 8px}.bar-in div{height:6px;background:var(--gold);border-radius:3px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:10px}
@@ -87,6 +88,7 @@ nav button.on{color:var(--navy);background:var(--goldl)}
 <header class="hero" id="hero">
  <div class="hrow"><img src="logo-360.png" alt="לוגו בית הכנסת עדת ישורון"><div><h1 id="org">בית הכנסת עדת ישורון</h1><div class="sub" id="sub">טוען…</div></div>
   <button class="hbtn" onclick="go('setup')" aria-label="הגדרות">⚙️</button></div>
+ <div class="htime" id="htime"></div>
  <div class="bar"><button class="back" onclick="goBack()" aria-label="חזרה">→</button><b id="ttl"></b></div>
 </header>
 <main class="wrap" id="main"></main>
@@ -142,8 +144,8 @@ const errBox=e=>'<div class="err">'+esc(e&&e.message?e.message:e)+'</div>';
 const demoNote=()=>DEMO?'<div class="demo">מצב הדגמה – הנתונים לדוגמה ושום דבר לא נשמר. לחיבור לגיליון: ⚙️ הגדרות.</div>':'';
 
 let D=null,TAB='home',HIST=[];
-const TITLES={home:'',shabbat:'רישום שבת',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',memedit:'פרטי מתפלל',setup:'חיבור למערכת'};
-const NAV=[['home','🏠','בית'],['shabbat','📖','שבת'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
+const TITLES={home:'',shabbat:'רישום שבת / חג',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',memedit:'פרטי מתפלל',setup:'חיבור למערכת'};
+const NAV=[['home','🏠','בית'],['shabbat','📖','שבת/חג'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
 function drawNav(){const root={shabbat:1,pay:1,people:1,more:1,home:1};const cur=root[TAB]?TAB:(TAB==='card'?'people':'more');
  $('nav').innerHTML=NAV.map(t=>'<button class="'+(cur===t[0]?'on':'')+'" data-tab="'+t[0]+'" onclick="go(\''+t[0]+'\',null,true)"><span>'+t[1]+'</span>'+t[2]+'</button>').join('')}
 function show(t){TAB=t;$('hero').classList.toggle('compact',t!=='home');$('ttl').textContent=TITLES[t]||'';drawNav();window.scrollTo(0,0)}
@@ -176,7 +178,7 @@ SCREENS.home=function(){
   '<div class="stat"><small>מתפללים עם חוב</small><b>'+esc(s.debtors??ds.debtors??'–')+'</b></div>'+
   '<div class="stat grn"><small>נגבה החודש</small><b id="hmMonth">…</b></div>'+
   '<div class="stat"><small>אחוז גבייה</small><b>'+esc(ds.rate??'–')+'%</b></div></div>'+
-  '<div class="tiles">'+tile('📖','רישום שבת','shabbat')+tile('🧾','תשלום וקבלה','pay')+tile('✍️','עלייה בודדת','aliyah')+
+  '<div class="tiles">'+tile('📖','רישום שבת / חג','shabbat')+tile('🧾','תשלום וקבלה','pay')+tile('✍️','עלייה בודדת','aliyah')+
   tile('👤','מתפללים וכרטיסים','people')+tile('⏰','חייבים','debtors')+tile('🕯','אירועים ותזכורות','events')+
   tile('📅','אירוע חדש','evform')+tile('🏢','יומן אולם','hall')+tile('📊','דוחות','reports')+
   tile('💸','הוצאה חדשה','expense')+tile('👷','משכורות','payroll')+tile('⚙️','חיבור','setup')+'</div>'+
@@ -195,12 +197,15 @@ SCREENS.more=function(){
   it('🧩','בדיקת כפילויות','כרטיסים כפולים או דומים – מיזוג או סימון "לא כפול"','dups')+it('📊','דוחות','הכנסות מול הוצאות לפי שנה','reports')+it('💸','הוצאה חדשה','עם צילום חשבונית','expense')+it('👷','משכורות לחודש','יצירת שורות משכורת','payroll')+it('⚙️','חיבור למערכת','כתובת המנוע וקוד הגישה','setup')+'</div>';
 };
 /* ---------- רישום שבת ---------- */
-const SH_TYPES=['כהן','לוי','שלישי','רביעי','חמישי','סמוך','משלים','מפטיר','פתיחת ההיכל','הגבהה','הולכת ספר תורה','גם העולה','נדבה','נדבה'];
+const SH_TYPES=['פתיחת ההיכל','הבאת ספר תורה','הבאת ספר תורה 2','הגבהה','כהן','לוי','שלישי','רביעי','חמישי','סמוך','משלים','מפטיר','גם העולה','גם העולה','גם העולה','הולכת ספר תורה','נדבה','נדבה'];
+const HOLIDAYS=['ראש השנה א׳','ראש השנה ב׳','יום כיפור','יום כיפור מנחה','סוכות','חול המועד סוכות','הושענא רבה','שמחת תורה','ערב שמחת תורה','חנוכה','ראש חודש','פורים','פסח','חול המועד פסח','שביעי של פסח','שבועות','תשעה באב','יום חול'];
+let SHK='sh';
 let SHN=0;
 function shRow(i,t){SHN=Math.max(SHN,i+1);return '<div class="card" style="padding:10px;margin-top:8px" id="sr'+i+'"><div class="shr"><input id="sy'+i+'" list="tlist" value="'+esc(t)+'" placeholder="סוג"><input id="sm'+i+'" list="mlist" autocomplete="off" placeholder="מתפלל"><input id="sa'+i+'" type="number" inputmode="decimal" min="0" placeholder="₪" oninput="shSum()"></div><input class="shn" id="sn'+i+'" placeholder="הערה (לא חובה)"></div>'}
-SCREENS.shabbat=function(){SHN=0;
- const sd=new Date();sd.setDate(sd.getDate()-((sd.getDay()+1)%7));const sdv=sd.getFullYear()+'-'+('0'+(sd.getMonth()+1)).slice(-2)+'-'+('0'+sd.getDate()).slice(-2);
- $('main').innerHTML=demoNote()+'<div class="card"><div class="two"><div><label>תאריך</label><input id="st" type="date" value="'+sdv+'"></div><div><label>פרשה / מועד</label><input id="sp" value="'+esc(D.parasha||'')+'"></div></div>'+
+SCREENS.shabbat=function(k){SHN=0;if(k)SHK=k;const hol=SHK==='hol';
+ const sd=new Date();if(!hol)sd.setDate(sd.getDate()-((sd.getDay()+1)%7));const sdv=sd.getFullYear()+'-'+('0'+(sd.getMonth()+1)).slice(-2)+'-'+('0'+sd.getDate()).slice(-2);
+ $('main').innerHTML=demoNote()+'<div class="seg" id="shk"><button class="'+(hol?'':'on')+'" onclick="SCREENS.shabbat(\'sh\')">🕍 שבת</button><button class="'+(hol?'on':'')+'" onclick="SCREENS.shabbat(\'hol\')">🎉 חג / מועד</button></div>'+
+  '<div class="card"><div class="two"><div><label>תאריך</label><input id="st" type="date" value="'+sdv+'"></div><div><label>'+(hol?'חג / מועד':'פרשה / מועד')+'</label><input id="sp" '+(hol?'list="hlist" placeholder="בחרו או הקלידו" value=""':'value="'+esc(D.parasha||'')+'"')+'></div></div>'+(hol?dl('hlist',HOLIDAYS.map(h=>h+(D.year?' '+D.year:''))):'')+
   '<div class="mut" style="margin-top:8px">ממלאים מתפלל וסכום לכל עלייה. שורות ריקות לא נשמרות.</div></div>'+
   dl('mlist',D.members)+dl('tlist',D.types||SH_TYPES)+'<div id="shr">'+[...SH_TYPES,'',''].map((t,i)=>shRow(i,t)).join('')+'</div>'+
   '<button class="btn light" onclick="addShRow()">➕ שורה נוספת</button><div id="shsum" class="mut" style="margin-top:10px;text-align:center"></div>'+
@@ -211,7 +216,7 @@ function shSum(){let s=0,c=0;shRows().forEach(r=>{if(r.amount>0){s+=r.amount;c++
 async function saveShabbat(){const rows=shRows();if(!rows.length)return info('לא מולאו עליות');
  for(let i=0;i<SHN;i++){const e=$('sr'+i);if(e)e.style.borderColor=''}
  const bad=rows.filter(r=>!r.name||!(r.amount>0));if(bad.length){bad.forEach(r=>$('sr'+r.i).style.borderColor='#c00');return info('בכל שורה צריך מתפלל וסכום (השורות החסרות סומנו באדום).')}
- if(!val('sp').trim()&&!(await ask('לא הוקלדה פרשה / מועד. לשמור בכל זאת?','לשמור','חזרה')))return;
+ if(!val('sp').trim()&&!(await ask(SHK==='hol'?'לא נבחר חג / מועד. לשמור בכל זאת?':'לא הוקלדה פרשה / מועד. לשמור בכל זאת?','לשמור','חזרה')))return;
  const newCards=[];
  for(const r of rows){if(findMember(r.name)){r.name=findMember(r.name);continue}
   let p;try{p=await ensurePerson(r.name,'')}catch(e){$('res').innerHTML=errBox(e);return}
@@ -660,5 +665,31 @@ function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.sl
   generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
  return new Promise(res=>setTimeout(()=>res(JSON.parse(JSON.stringify(R[fn]!==undefined?R[fn]:null))),120))}
 window.addEventListener('error',e=>{document.body.dataset.jserror=String(e.message||e)});
+/* ---------- שעון, תאריך וזמני היום (בת ים) – חישוב מקומי ---------- */
+const ZM={lat:32.0171,lon:34.7454,candle:20,havdala:32};
+function tzOffset(y,m,d){try{const u=new Date(Date.UTC(y,m-1,d,12));const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',hour:'2-digit',hour12:false}).format(u));return h-12}catch(e){return -new Date(y,m-1,d,12).getTimezoneOffset()/60}}
+function sunMin(dt,rise){const y=dt.getFullYear(),m=dt.getMonth()+1,d=dt.getDate(),R=Math.PI/180,lat=ZM.lat,lon=ZM.lon,tz=tzOffset(y,m,d);
+ const N=Math.floor(275*m/9)-Math.floor((m+9)/12)*(1+Math.floor((y-4*Math.floor(y/4)+2)/3))+d-30;
+ const lh=lon/15,t=N+((rise?6:18)-lh)/24,M=0.9856*t-3.289;
+ let L=M+1.916*Math.sin(M*R)+0.020*Math.sin(2*M*R)+282.634;L=(L+360)%360;
+ let RA=Math.atan(0.91764*Math.tan(L*R))/R;RA=(RA+360)%360;RA+=Math.floor(L/90)*90-Math.floor(RA/90)*90;RA/=15;
+ const sd=0.39782*Math.sin(L*R),cd=Math.cos(Math.asin(sd));const ch=(Math.cos(90.833*R)-sd*Math.sin(lat*R))/(cd*Math.cos(lat*R));
+ let H=rise?360-Math.acos(ch)/R:Math.acos(ch)/R;H/=15;const T=H+RA-0.06571*t-6.622;return (((T-lh+24)%24)+tz)*60}
+const hm=x=>{x=Math.round(x);return ('0'+Math.floor(x/60)%24).slice(-2)+':'+('0'+x%60).slice(-2)};
+function gem(n){const H=[[400,'ת'],[300,'ש'],[200,'ר'],[100,'ק']],T=['','י','כ','ל','מ','נ','ס','ע','פ','צ'],O=['','א','ב','ג','ד','ה','ו','ז','ח','ט'];let r='';
+ for(const [v,c] of H)while(n>=v){r+=c;n-=v}if(n===15)r+='טו';else if(n===16)r+='טז';else r+=T[Math.floor(n/10)]+O[n%10];
+ return r.length>1?r.slice(0,-1)+'״'+r.slice(-1):r+'׳'}
+function hebDate(d){try{const p=new Intl.DateTimeFormat('he-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric'}).formatToParts(d);const g=t=>(p.find(x=>x.type===t)||{}).value||'';
+ return gem(Number(g('day')))+' '+g('month')+' '+gem(Number(g('year'))%1000)}catch(e){return ''}}
+let ZMDAY='';
+function drawTimes(){const el=$('htime');if(!el)return;const n=new Date();
+ const clk=('0'+n.getHours()).slice(-2)+':'+('0'+n.getMinutes()).slice(-2);
+ if(el.querySelector('.clk')&&ZMDAY===n.toDateString()){el.querySelector('.clk').textContent=clk;return}
+ ZMDAY=n.toDateString();const fri=new Date(n);fri.setDate(n.getDate()+((5-n.getDay()+7)%7)-(n.getDay()===6?7:0));const sat=new Date(fri);sat.setDate(fri.getDate()+1);
+ const wd=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'][n.getDay()];
+ el.innerHTML='<div class="clk">'+clk+'</div><div class="dts">יום '+wd+' '+('0'+n.getDate()).slice(-2)+'/'+('0'+(n.getMonth()+1)).slice(-2)+'/'+n.getFullYear()+'<small>'+esc(hebDate(n))+'</small></div>'+
+  '<div class="zm"><span>🌅 זריחה <b>'+hm(sunMin(n,true))+'</b></span><span>🌇 שקיעה <b>'+hm(sunMin(n,false))+'</b></span>'+
+  '<span>🕯 כניסת שבת <b>'+hm(sunMin(fri,false)-ZM.candle)+'</b></span><span>✨ צאת שבת <b>'+hm(sunMin(sat,false)+ZM.havdala)+'</b></span><span class="mut" style="opacity:.8">בת ים</span></div>'}
+drawTimes();setInterval(drawTimes,15000);
 boot();
 </script></body></html>
