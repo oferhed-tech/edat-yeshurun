@@ -108,7 +108,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-20c';
+const APP_BUILD='2026-12-24a';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -146,7 +146,7 @@ const errBox=e=>'<div class="err">'+esc(e&&e.message?e.message:e)+'</div>';
 const demoNote=()=>DEMO?'<div class="demo">מצב הדגמה – הנתונים לדוגמה ושום דבר לא נשמר. לחיבור לגיליון: ⚙️ הגדרות.</div>':'';
 
 let D=null,TAB='home',HIST=[];
-const TITLES={home:'',shabbat:'רישום שבת / חג',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',forms:'טופס פרטים',memedit:'פרטי מתפלל',setup:'חיבור למערכת'};
+const TITLES={home:'',shabbat:'רישום שבת / חג',pay:'תשלום וקבלה',aliyah:'עלייה בודדת',people:'מתפללים',card:'כרטיס מתפלל',debtors:'חייבים ותזכורות',round:'סבב תזכורות',events:'אירועים ותזכורות',evform:'אירוע חדש',evlist:'עריכת אירועים',evedit:'עריכת אירוע',hall:'יומן אולם',reports:'דוחות',expense:'הוצאה חדשה',payroll:'משכורות לחודש',more:'עוד',dups:'בדיקת כפילויות',forms:'טופס פרטים',resend:'שליחה חוזרת של קבלה',memedit:'פרטי מתפלל',setup:'חיבור למערכת'};
 const NAV=[['home','🏠','בית'],['shabbat','📖','שבת/חג'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
 function drawNav(){const root={shabbat:1,pay:1,people:1,more:1,home:1};const cur=root[TAB]?TAB:(TAB==='card'?'people':'more');
  $('nav').innerHTML=NAV.map(t=>'<button class="'+(cur===t[0]?'on':'')+'" data-tab="'+t[0]+'" onclick="go(\''+t[0]+'\',null,true)"><span>'+t[1]+'</span>'+t[2]+'</button>').join('')}
@@ -194,7 +194,7 @@ SCREENS.home=function(){
 };
 SCREENS.more=function(){
  const it=(ic,t,d,to)=>'<div class="row click" onclick="go(\''+to+'\')"><span>'+ic+' <b>'+t+'</b><small>'+d+'</small></span><span class="mut">←</span></div>';
- $('main').innerHTML='<div class="card" style="padding:4px 14px">'+it('✍️','עלייה בודדת','עלייה עם סכום והערה, גם למתפלל חדש','aliyah')+it('⏰','חייבים ותזכורות','רשימה, סינון וסבב תזכורות בוואטסאפ','debtors')+
+ $('main').innerHTML='<div class="card" style="padding:4px 14px">'+it('✍️','עלייה בודדת','עלייה עם סכום והערה, גם למתפלל חדש','aliyah')+it('🔁','שליחה חוזרת של קבלה','קבלה שכבר הופקה – לשלוח שוב בוואטסאפ','resend')+it('⏰','חייבים ותזכורות','רשימה, סינון וסבב תזכורות בוואטסאפ','debtors')+
   it('🕯','אירועים ותזכורות','אזכרות, שמחות, אולם ופרוכות','events')+it('📅','אירוע חדש','שמחה, אזכרה או אירוע באולם','evform')+it('✏️','עריכה וביטול אירועים','כל האירועים ביומן – לשנות או לבטל','evlist')+it('🏢','יומן אולם','לוח חודשי ובדיקת זמינות','hall')+
   it('📝','טופס פרטים למתפללים','קישור לשליחה, טפסים שהתקבלו ואישור שינויים','forms')+it('🧩','בדיקת כפילויות','כרטיסים כפולים או דומים – מיזוג או סימון "לא כפול"','dups')+it('📊','דוחות','הכנסות מול הוצאות לפי שנה','reports')+it('💸','הוצאה חדשה','עם צילום חשבונית','expense')+it('👷','משכורות לחודש','יצירת שורות משכורת','payroll')+it('⚙️','חיבור למערכת','כתובת המנוע וקוד הגישה','setup')+'</div>';
 };
@@ -338,7 +338,7 @@ SCREENS.card=async function(name){
   if(c.balance<ot-0.009)h+='<div class="mut" style="margin:6px 2px">יש זיכוי של '+money(ot-c.balance)+' שעדיין לא שויך לחיוב.</div>'}
  if(c.annual&&c.annual.length)h+='<h2>פרנסה שנתית</h2><div class="card" style="padding:4px 14px">'+c.annual.map(a=>'<div class="row"><span>'+esc(a.year)+'<small>'+esc(a.status||'')+'</small></span><span>'+money(a.paid)+' / '+money(a.pledge)+'</span></div>').join('')+'</div>';
  if(c.events&&c.events.length)h+='<h2>אירועים ואזכרות</h2><div class="card" style="padding:4px 14px">'+c.events.map(x=>'<div class="row"><span>'+esc((x.icon||'')+' '+x.label)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</span><span class="'+(x.future?'':'mut')+'">'+esc(x.date)+'</span></div>').join('')+'</div>';
- h+='<h2>תשלומים אחרונים</h2><div class="card" style="padding:4px 14px">'+((c.payments||[]).map(p=>'<div class="row"'+(p.cancelled?' style="text-decoration:line-through;color:#999"':'')+'><span>קבלה '+esc(p.no)+'<small>'+esc(p.date)+' · '+esc(p.cat)+(p.detail?' · '+esc(p.detail):'')+'</small></span><b>'+money(p.amount)+'</b></div>').join('')||'<div class="empty">אין תשלומים</div>')+'</div>';
+ h+='<h2>תשלומים אחרונים</h2><div class="card" style="padding:4px 14px">'+((c.payments||[]).map(p=>'<div class="row"'+(p.cancelled?' style="text-decoration:line-through;color:#999"':'')+'><span>קבלה '+esc(p.no)+'<small>'+esc(p.date)+' · '+esc(p.cat)+(p.detail?' · '+esc(p.detail):'')+'</small></span><span style="display:flex;align-items:center;gap:8px"><b>'+money(p.amount)+'</b>'+(p.cancelled?'':'<button class="btn grn sm" style="margin:0;padding:6px 10px;width:auto" title="שליחה חוזרת בוואטסאפ" onclick="go(\'resend\','+Number(p.no)+')">💬 שוב</button>')+'</span></div>').join('')||'<div class="empty">אין תשלומים</div>')+'</div>';
  $('main').innerHTML=h;$('cardPay').onclick=()=>go('pay',c.name);$('cardEd').onclick=()=>go('memedit',c.name)};
 /* ---------- פתיחה / עריכה של כרטיס ---------- */
 SCREENS.memedit=async function(name){let m={id:'',name:'',phone:'',address:'',birth:'',kind:'',type:'',notes:''};
@@ -511,7 +511,24 @@ async function dupMerge(i,k){const d=DUPS[i],keep=d[k],drop=d[k==='a'?'b':'a'];
 /* ---------- טופס פרטים למתפללים ---------- */
 const FORM_URL=location.origin+location.pathname.replace(/[^/]*$/,'')+'form.html';
 let FORMS=[];
-SCREENS.forms=async function(){const wa='https://wa.me/?text='+encodeURIComponent('שלום, בית הכנסת עדת ישורון מעדכן את רשימת המתפללים. נשמח שתמלאו את הפרטים שלכם ותאריכי אזכרות של קרובים (דקה אחת):\n'+FORM_URL);
+/* ---------- שליחה חוזרת של קבלה + פרטי העברה בנקאית (24.12.26) ---------- */
+const BANK_DEFAULT='בנק דיסקונט, סניף 051, חשבון 58126, על שם בית כנסת עדת ישורון';
+const bankTxt=()=>String((D&&D.bank)||BANK_DEFAULT).trim();
+function withBank(t){t=String(t||'');const b=bankTxt();if(!t.trim()||!b||t.indexOf(b)>=0||t.indexOf('58126')>=0)return t;return t.replace(/\s+$/,'')+'\n\nלתשלום ותרומות בהעברה בנקאית: '+b}
+SCREENS.resend=function(no){
+ $('main').innerHTML=demoNote()+'<div class="card"><label style="margin-top:0">מספר קבלה</label><input id="rsNo" type="number" inputmode="numeric" min="1" value="'+(no?Number(no):'')+'">'+
+  '<button class="btn gold" id="rsGo" onclick="doResend()">🔁 הכן קבלה לשליחה חוזרת</button><div class="mut" style="margin-top:8px">הקבלה מופקת שוב (PDF עדכני) ומוכנה בוואטסאפ. ההודעה יוצאת רק כשלוחצים שליחה בוואטסאפ.</div><div id="rsRes"></div></div>';
+ if(no)doResend()};
+async function doResend(){const no=Number(val('rsNo'));if(!no)return info('צריך להקליד מספר קבלה');
+ const b=$('rsGo');busy(b,true,'מכין את קבלה '+no+'… (כמה שניות)');let r;
+ try{r=await call('resendReceiptApp',no)}catch(e){busy(b,false);$('rsRes').innerHTML=errBox(e);return}
+ busy(b,false);let h='<div class="ok">✔ קבלה מס׳ '+esc(r.no)+(r.name?' – '+esc(r.name):'')+(r.amount?' – '+money(Number(String(r.amount).replace(/[^\d.]/g,''))||0):'')+(DEMO?' (הדגמה)':'')+'</div>';
+ if(r.cancelled)h+='<div class="err">שימו לב: הקבלה הזו מסומנת כמבוטלת.</div>';
+ if(r.pdf)h+='<a class="btn" href="'+esc(r.pdf)+'" target="_blank" rel="noopener">📄 פתח את הקבלה (PDF)</a>';else if(r.pdfError)h+='<div class="err">לא נוצר PDF: '+esc(r.pdfError)+'</div>';
+ if(r.wa)h+='<a class="btn grn" href="'+esc(r.wa)+'" target="_blank" rel="noopener">💬 שלח שוב בוואטסאפ'+(r.hasPhone===false?' (בחרו איש קשר)':'')+'</a>';
+ if(!IS_ANDROID_APP&&r.no)h+='<button class="btn light" onclick="printRcpt('+Number(r.no)+')">🖨 הדפס קבלה</button>';
+ $('rsRes').innerHTML=h}
+SCREENS.forms=async function(){const wa='https://wa.me/?text='+encodeURIComponent(withBank('שלום, בית הכנסת עדת ישורון מעדכן את רשימת המתפללים. נשמח שתמלאו את הפרטים שלכם ותאריכי אזכרות של קרובים (דקה אחת):\n'+FORM_URL));
  $('main').innerHTML=demoNote()+'<div class="card"><h3 style="margin-top:0">📝 הקישור לטופס</h3><div class="mut" dir="ltr" style="word-break:break-all">'+esc(FORM_URL)+'</div>'+
   '<div class="btns"><a class="btn grn" href="'+wa+'" target="_blank" rel="noopener">💬 שליחה בווטסאפ</a><button class="btn light" onclick="copyTxt(FORM_URL)">📋 העתקה</button><a class="btn light" href="'+FORM_URL+'" target="_blank" rel="noopener">👁 פתיחה</a></div>'+
   '<div class="mut">מי שממלא: אם אין לו כרטיס – נפתח כרטיס. אם יש – רק פרטים חסרים מתמלאים. פרט שסותר את מה שרשום מחכה כאן לאישור שלך.</div></div>'+
@@ -686,7 +703,7 @@ function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.sl
   saveShabbat:{saved:(a[2]||[]).length,unknown:[]},payment:{status:'ok',no:223,amount:Number((a[0]||{}).amount)||0,pdf:'',wa:'https://wa.me/',hasPhone:true},
   addAliyah:{status:'ok',name:(a[0]||{}).member,balance:0},addExpense:{ok:true},addEventApp:{msg:'האירוע נשמר ביומן האירועים'},addMemberApp:{status:'ok',name:(a[0]||{}).name},updateHallApp:{msg:'האירוע עודכן'},dupReportApp:[{why:'אותו שם בכתיב, כינוי או סדר אחר',a:{id:'M0003',name:'ישראלי יעקב',phone:'0500000003'},b:{id:'M0009',name:'קובי ישראלי',phone:''}}],dupIgnoreApp:{msg:'סומן'},listFormsApp:[{row:2,at:'22/12/2026 09:10',name:'ישראלי יעקב',phone:'0500000003',status:'ממתין לאישור',done:'תאריך לידה, אזכרה: שרה בת רחל',yah:'שרה בת רחל (אמא) – 03/02/2015',conflicts:[{col:3,label:'כתובת',old:'הרצל 5',val:'בלפור 12 בת ים'}],id:'M0003'},{row:3,at:'21/12/2026 20:02',name:'לוי דוד',phone:'0520000000',status:'כרטיס חדש',done:'נפתח כרטיס חדש, כתובת',yah:'',conflicts:[],id:'M0130'}],resolveFormApp:{msg:'עודכן'},listExpensesApp:[{date:addDays(t,-2),cat:'חשמל',vendor:'חברת החשמל',detail:'חשבון דו-חודשי',amount:1189,status:'שולם',method:'הוראת קבע'},{date:addDays(t,-9),cat:'כיבוד',vendor:'מאפיה',detail:'חלות',amount:40,status:'שולם',method:'מזומן'},{date:addDays(t,-40),cat:'תחזוקה ותיקונים',vendor:'אינסטלטור',detail:'',amount:350,status:'שולם',method:'מזומן'}],listSalariesApp:[{month:t.slice(0,7),worker:'שמש',gross:2500,ded:0,net:2500,status:'שולם',addNote:'',note:''},{month:t.slice(0,7),worker:'חזן',gross:0,ded:0,net:1200,status:'ממתין',addNote:'',note:''}],getMemberEditApp:{id:'M0001',name:a[0]||'כהן אברהם',phone:'0500000001',address:'רחוב לדוגמה 1',birth:'',kind:'כהן',type:'קבוע',notes:''},saveMemberApp:{status:'ok',name:(a[0]||{}).name},mergeMembersApp:{msg:'הכרטיסים מוזגו'},cancelHallApp:{msg:'האירוע בוטל'},
   listHallApp:[{row:4,date:addDays(t,4),type:'בר מצווה',person:'ישראלי יעקב',phone:'0500000003',price:800,notes:'',start:'18:00',end:'22:00',paid:0,status:'לא שולם',inHall:true,deceased:''},{row:5,date:addDays(t,9),type:'אזכרה / כיבוד',person:'כהן אברהם',phone:'',price:200,notes:'',start:'19:30',end:'',paid:200,status:'שולם',inHall:true,deceased:'משה בן שרה'},{row:6,date:addDays(t,-12),type:'ברית',person:'לוי יצחק',phone:'',price:'',notes:'',start:'',end:'',paid:0,status:'',inHall:false,deceased:''}],markReminded:true,
-  generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
+  generatePayroll:{month:('0'+(a[1]||mo)).slice(-2)+'/'+(a[0]||y),added:4,skipped:0},resendReceiptApp:{status:'ok',resend:true,no:Number(a[0])||223,name:'כהן אברהם',amount:'500',pdf:'',wa:'https://wa.me/972500000001?text='+encodeURIComponent('שלום כהן אברהם, תודה על תשלומך. מספר קבלה: '+(Number(a[0])||223)+'.\nלתשלום ותרומות בהעברה בנקאית: '+BANK_DEFAULT+'\nבברכה, גבאי בית הכנסת'),hasPhone:true,cancelled:false},getReceiptPrintHtml:'<div style="font-family:Arial;padding:30px" dir="rtl"><h2>קבלה לדוגמה</h2></div>'};
  return new Promise(res=>setTimeout(()=>res(JSON.parse(JSON.stringify(R[fn]!==undefined?R[fn]:null))),120))}
 window.addEventListener('error',e=>{document.body.dataset.jserror=String(e.message||e)});
 /* ---------- שעון, תאריך וזמני היום (בת ים) – חישוב מקומי ---------- */

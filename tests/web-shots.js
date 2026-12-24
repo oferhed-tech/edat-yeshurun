@@ -19,11 +19,13 @@ const fs = require('fs');
     if (e) errs.push(n + ': ' + e);
     await p.screenshot({ path: path.join(out, 'web-' + n + '.png'), fullPage: true });
   };
-  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'dups', 'memedit', 'forms', 'setup']) {
+  for (const s of ['home', 'shabbat', 'pay', 'aliyah', 'people', 'card', 'debtors', 'events', 'evform', 'evlist', 'hall', 'reports', 'expense', 'payroll', 'more', 'dups', 'memedit', 'forms', 'resend', 'setup']) {
     await p.evaluate(s => openStart(s), s);
     await p.waitForTimeout(600);
     await shot(s);
   }
+  // שליחה חוזרת של קבלה
+  await p.evaluate(() => go('resend', 223)); await p.waitForTimeout(800); await shot('resend-223');
   // זרימות: תשלום עם סימון חיובים, רישום שבת, אירוע, משכורות, סבב תזכורות
   await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
   await p.fill('#pm', 'כהן אברהם'); await p.dispatchEvent('#pm', 'change'); await p.waitForTimeout(500);
