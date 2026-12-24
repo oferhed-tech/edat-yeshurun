@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['index.html', 'tests/**', '.github/workflows/app-test.yml']
+    paths: ['index.html', 'event.html', 'prices.js', 'tests/**', '.github/workflows/app-test.yml']
 permissions:
   contents: write
 jobs:

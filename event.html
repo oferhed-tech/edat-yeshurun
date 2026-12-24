@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0c1b36">
+<meta name="robots" content="noindex">
+<title>הזמנת אירוע – בית הכנסת עדת ישורון</title>
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--navy:#0c1b36;--navy2:#13284d;--gold:#d4a73a;--gold2:#f3d27a;--goldl:#fbf3dc;--bg:#f4f1ea;--line:#e7e1d3;--txt:#1b2433;--mut:#6b7280;--red:#b42318;--grn:#0b7a43}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI","Assistant","Rubik",Arial,sans-serif;background:var(--bg);color:var(--txt);font-size:17px}
+header{background:linear-gradient(160deg,var(--navy),var(--navy2));color:#fff;padding:calc(18px + env(safe-area-inset-top)) 16px 20px;text-align:center;border-bottom:3px solid var(--gold)}
+header img{width:84px;height:84px;object-fit:contain}
+header h1{margin:6px 0 2px;font-size:23px}
+header p{margin:0;color:var(--gold2);font-size:16px}
+main{max-width:640px;margin:0 auto;padding:14px 14px 40px}
+.card{background:#fff;border-radius:16px;padding:16px;margin-top:14px;box-shadow:0 2px 10px rgba(12,27,54,.08)}
+h2{margin:0 0 4px;font-size:19px;color:var(--navy)}
+.mut{color:var(--mut);font-size:15px}
+label{display:block;font-weight:600;margin:12px 0 5px;font-size:16px}
+input,select,textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:12px;font-size:17px;font-family:inherit;background:#fff;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--gold);border-color:var(--gold)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.three{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:6px}
+.seg{display:flex;background:var(--goldl);border-radius:10px;padding:3px;gap:3px;margin-bottom:6px}
+.seg button{flex:1;border:0;background:none;padding:7px;border-radius:8px;font-size:15px;font-family:inherit;cursor:pointer;color:var(--txt)}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.chk{display:flex;align-items:center;gap:8px;font-weight:400;font-size:15px;margin-top:8px}
+.chk input{width:20px;height:20px}
+.yah{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;position:relative;background:#fffdf7}
+.del{position:absolute;left:8px;top:8px;border:0;background:none;font-size:20px;cursor:pointer;color:var(--mut)}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font-size:18px;font-weight:700;font-family:inherit;cursor:pointer;margin-top:14px}
+.gold{background:linear-gradient(180deg,#e2b955,var(--gold));color:#1b1405}
+.light{background:var(--goldl);color:var(--navy)}
+.err{background:#fdecea;color:var(--red);border-radius:12px;padding:10px 12px;margin-top:12px;display:none}
+.ok{text-align:center;padding:30px 16px}
+.ok b{display:block;font-size:24px;color:var(--grn);margin-bottom:8px}
+.hp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.conv{font-size:14px;color:var(--grn);margin-top:4px;min-height:18px}
+.pr{display:flex;align-items:center;gap:10px;border:2px solid var(--line);border-radius:14px;padding:14px 12px;margin-top:10px;cursor:pointer;font-weight:600;font-size:17px;background:#fffdf7}
+.pr input{width:22px;height:22px;flex:none;accent-color:var(--navy)}
+.pr span{flex:1}.pr b{color:var(--navy);font-size:19px;white-space:nowrap}
+.pr:has(input:checked){border-color:var(--gold);background:var(--goldl)}
+.pr:focus-within{outline:2px solid var(--navy)}
+.sum{display:flex;justify-content:space-between;align-items:center;font-size:19px;font-weight:700;color:var(--navy)}
+textarea{min-height:80px;resize:vertical}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header><img src="logo-360.png" alt="לוגו בית הכנסת עדת ישורון"><h1>בית הכנסת עדת ישורון</h1><p>טופס הזמנת אירוע</p></header>
+<main id="main">
+ <form id="f" autocomplete="on" novalidate>
+ <div class="card">
+  <h2>סוג האירוע ומחירון</h2>
+  <div id="types" role="radiogroup" aria-label="סוג האירוע"></div>
+ </div>
+ <div class="card">
+  <h2>מועד האירוע</h2>
+  <label for="dt">תאריך *</label><input id="dt" type="date" required>
+  <div class="conv" id="dtc"></div>
+  <div class="two"><div><label for="ts">שעת התחלה</label><input id="ts" type="time"></div><div><label for="te">שעת סיום</label><input id="te" type="time"></div></div>
+ </div>
+ <div class="card">
+  <h2>פרטי המזמין</h2>
+  <div class="two"><div><label for="fn">שם פרטי *</label><input id="fn" autocomplete="given-name" required></div><div><label for="ln">שם משפחה *</label><input id="ln" autocomplete="family-name" required></div></div>
+  <label for="ph">טלפון נייד *</label><input id="ph" type="tel" inputmode="tel" dir="ltr" autocomplete="tel" placeholder="050-1234567" required>
+ </div>
+ <div class="card">
+  <h2>פרטי האירוע</h2>
+  <div id="decW" hidden><label for="dec">שם הנפטר/ת (לזכר) *</label><input id="dec" placeholder="למשל: יוסף בן שרה"></div>
+  <div id="grW" hidden><label for="gr">שם החתן *</label><input id="gr"></div>
+  <label for="gs">מספר משתתפים (בערך)</label><input id="gs" type="number" inputmode="numeric" min="1" max="1000">
+  <label for="nt">הערות ובקשות</label><textarea id="nt" maxlength="300"></textarea>
+ </div>
+ <div class="card sum" id="sum" hidden><span id="sumL"></span><span id="sumP"></span></div>
+ <div class="hp" aria-hidden="true"><label>אתר <input id="website" tabindex="-1" autocomplete="off"></label></div>
+ <div class="err" id="err" role="alert"></div>
+ <button type="submit" class="btn gold" id="go">שליחת ההזמנה</button>
+ </form>
+</main>
+<script src="prices.js"></script>
+<script>
+const API='https://script.google.com/macros/s/AKfycbzxKEXlJOKUmiL9GRZ73PoG3WTuzM1GiKcUS210fqrdD7ZKCnELW0jV_XQDMIq9qsUxOg/exec';
+const $=id=>document.getElementById(id),v=id=>$(id).value.trim();
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n).toLocaleString('he-IL')+' ₪';
+const now=new Date(),today=now.getFullYear()+'-'+('0'+(now.getMonth()+1)).slice(-2)+'-'+('0'+now.getDate()).slice(-2);
+$('dt').min=today;
+$('types').innerHTML=EVENT_PRICES.map((p,i)=>'<label class="pr"><input type="radio" name="t" value="'+i+'"><span>'+p.icon+' '+esc(p.label)+'</span><b>'+money(p.price)+'</b></label>').join('');
+const sel=()=>{const r=document.querySelector('[name=t]:checked');return r?EVENT_PRICES[+r.value]:null};
+const isAz=t=>!!t&&t.type.includes('אזכרה'),isGr=t=>!!t&&t.type.includes('חתן');
+const dObj=()=>new Date($('dt').value+'T12:00:00Z');
+function showDate(){const el=$('dtc'),t=sel();if(!$('dt').value){el.textContent='';return}const d=dObj();
+ el.textContent=new Intl.DateTimeFormat('he-IL',{weekday:'long',timeZone:'UTC'}).format(d)+' · '+new Intl.DateTimeFormat('he-IL-u-ca-hebrew',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(d);
+ const bad=t&&t.shabbat&&d.getUTCDay()!==6;el.style.color=bad?'var(--red)':'';if(bad)el.textContent+=' – שבת חתן צריכה להיות ביום שבת'}
+function onType(){const t=sel();$('decW').hidden=!isAz(t);$('grW').hidden=!isGr(t);$('sum').hidden=!t;if(t){$('sumL').textContent=t.label;$('sumP').textContent=money(t.price)}showDate()}
+$('types').onchange=onType;$('dt').onchange=showDate;
+function fail(m){const e=$('err');e.textContent=m;e.style.display='block';e.scrollIntoView({block:'center'})}
+$('f').onsubmit=async ev=>{ev.preventDefault();$('err').style.display='none';
+ const t=sel(),ph=$('ph').value.replace(/\D/g,'').replace(/^972/,'0');
+ if(!t)return fail('נא לבחור את סוג האירוע');
+ if(!$('dt').value)return fail('נא לבחור תאריך');
+ if($('dt').value<today)return fail('התאריך שנבחר כבר עבר');
+ if(t.shabbat&&dObj().getUTCDay()!==6)return fail('שבת חתן – נא לבחור תאריך של יום שבת');
+ if(v('ts')&&v('te')&&v('te')<=v('ts'))return fail('שעת הסיום צריכה להיות אחרי שעת ההתחלה');
+ if(!v('fn')||!v('ln'))return fail('נא למלא שם פרטי ושם משפחה');
+ if(!/^05\d{8}$|^0[2-9]\d{7}$/.test(ph))return fail('נא למלא מספר טלפון תקין');
+ if(isAz(t)&&!v('dec'))return fail('נא למלא את שם הנפטר/ת');
+ if(isGr(t)&&!v('gr'))return fail('נא למלא את שם החתן');
+ const o={type:t.type,date:$('dt').value,start:v('ts'),end:v('te'),name:v('fn')+' '+v('ln'),phone:ph,deceased:isAz(t)?v('dec'):'',groom:isGr(t)?v('gr'):'',guests:v('gs'),notes:v('nt'),website:$('website').value};
+ const btn=$('go');btn.disabled=true;btn.textContent='שולח…';
+ try{const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'eventForm',args:[o]}),credentials:'omit',referrerPolicy:'no-referrer'});
+  const x=await r.text();let d;try{d=JSON.parse(x)}catch(e){throw new Error('לא הצלחנו לקלוט את ההזמנה. נא לפנות לגבאי.')}
+  if(!d.ok)throw new Error(d.error||'שגיאה');
+  const q=d.result||{};
+  $('main').innerHTML='<div class="card ok"><b>✔ ההזמנה נקלטה</b>'+esc(t.label)+'<br>'+esc(o.date.split('-').reverse().join('/'))+(o.start?' · '+esc(o.start):'')+'<br>לתשלום: '+money(q.price||t.price)+(q.busy?'<div class="err" style="display:block">בתאריך הזה רשום אירוע נוסף. הגבאי ייצור קשר לתיאום השעה.</div>':'')+'<div class="mut" style="margin-top:10px">לשינוי או ביטול נא לפנות לגבאי.</div></div>';window.scrollTo(0,0)}
+ catch(e){btn.disabled=false;btn.textContent='שליחת ההזמנה';fail(e instanceof TypeError?'לא הצלחנו לשלוח. בדקו את החיבור לאינטרנט ונסו שוב.':e.message)}};
+</script>
+</body>
+</html>
