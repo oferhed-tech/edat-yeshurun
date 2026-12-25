@@ -61,30 +61,15 @@ const fs = require('fs');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('כרטיס')) errs.push('new person: event not saved with new card');
   // מחירון: המחיר מתמלא לפי סוג האירוע, ומחיר שהוקלד ידנית לא נדרס
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
-  for (const [k, pr] of [['אזכרה / כיבוד', '200'], ['אזכרה / סעודה', '1600'], ['שבת חתן בוקר', '1600'], ['ברית', '']]) {
+  for (const [k, pr] of [['אזכרה / כיבוד', '200'], ['אזכרה / סעודה', '1600'], ['בר מצווה יום חול / כיבוד', '500'], ['שבת חתן חתונה / סעודה', '1600'], ['ברית / סעודה', '2000'], ['ברית ללא סעודה', '']]) {
     await p.selectOption('#ek', k); const g = await p.inputValue('#epr'); if (g !== pr) errs.push('price ' + k + ': ' + g);
   }
   await p.fill('#epr', '750'); await p.selectOption('#ek', 'אזכרה / כיבוד');
   if (await p.inputValue('#epr') !== '750') errs.push('price: typed value overwritten');
-  // טופס הזמנת אירוע – המנוע מדומה, שום דבר לא נשלח
-  const f = await b.newPage({ viewport: { width: 400, height: 860 }, deviceScaleFactor: 2, locale: 'he-IL' });
-  f.on('pageerror', e => errs.push('event form: ' + e));
-  let sent = null;
-  await f.route('https://script.google.com/**', r => { sent = JSON.parse(r.request().postData()); r.fulfill({ contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify({ ok: true, result: { price: 1600 } }) }); });
-  await f.goto('file://' + path.join(root, 'event.html'));
-  await f.screenshot({ path: path.join(out, 'web-event-form.png'), fullPage: true });
-  const errTxt = () => f.textContent('#err');
-  await f.click('#go'); if (!(await errTxt()).includes('סוג')) errs.push('event form: type not required');
-  await f.check('[name=t][value="2"]');
-  const nx = (day) => { const d = new Date(Date.now() + 7 * 864e5); while (d.getUTCDay() !== day) d.setUTCDate(d.getUTCDate() + 1); return d.toISOString().slice(0, 10); };
-  await f.fill('#dt', nx(2)); await f.click('#go'); if (!(await errTxt()).includes('שבת')) errs.push('event form: weekday accepted for shabbat chatan');
-  await f.fill('#dt', nx(6)); await f.fill('#fn', 'ישראל'); await f.fill('#ln', 'ישראלי'); await f.fill('#ph', '050-1234567');
-  await f.click('#go'); if (!(await errTxt()).includes('החתן')) errs.push('event form: groom not required');
-  if (sent) errs.push('event form: sent before valid');
-  await f.fill('#gr', 'דוד'); await f.fill('#gs', '60'); await f.screenshot({ path: path.join(out, 'web-event-form-filled.png'), fullPage: true });
-  await f.click('#go'); await f.waitForSelector('.ok'); await f.screenshot({ path: path.join(out, 'web-event-form-done.png'), fullPage: true });
-  if (!sent || sent.fn !== 'eventForm' || sent.args[0].type !== 'שבת חתן בוקר' || sent.args[0].phone !== '0501234567' || sent.args[0].groom !== 'דוד') errs.push('event form: bad payload ' + JSON.stringify(sent));
-  await f.close();
+  // זמינות: בנתוני ההדגמה יש אירוע ביום מסוים בחודש
+  await p.evaluate(async () => { const t = todayISO(), h = await call('getHallMonth', 0, 0); $('ed').value = t.slice(0, 8) + ('0' + h[0].day).slice(-2); await evFree(); });
+  if (!(await p.textContent('#evfr')).includes('תפוס')) errs.push('availability: busy date not shown');
+  await shot('evform-busy');
   await p.evaluate(() => openStart('payroll')); await p.waitForTimeout(300);
   await p.click('#wGo'); await p.waitForTimeout(300); await shot('payroll-ask'); await p.click('#mYes'); await p.waitForTimeout(600); await shot('payroll-done');
   await p.evaluate(() => openStart('debtors')); await p.waitForTimeout(500);

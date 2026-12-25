@@ -549,24 +549,29 @@ async function resolveForm(i,acc){const f=FORMS[i];const sel=acc?[...document.qu
 const EVENT_FORM_URL=FORM_URL.replace(/form\.html$/,'event.html');
 const evPrice=t=>EVENT_PRICES.find(p=>p.type===String(t||'').trim());
 SCREENS.evorder=function(){const wa='https://wa.me/?text='+encodeURIComponent('שלום, להזמנת אירוע בבית הכנסת עדת ישורון נא למלא את הטופס:\n'+EVENT_FORM_URL);
- $('main').innerHTML=demoNote()+'<div class="card"><h3 style="margin-top:0">💰 מחירון</h3>'+EVENT_PRICES.map(p=>'<div class="row"><span>'+esc(p.icon+' '+p.label)+'</span><b>'+money(p.price)+'</b></div>').join('')+'</div>'+
+ $('main').innerHTML=demoNote()+'<div class="card"><h3 style="margin-top:0">💰 מחירון</h3>'+EVENT_PRICES.map(p=>'<div class="row"><span>'+esc(p.group+' – '+p.label)+'</span><b>'+priceTxt(p.price)+'</b></div>').join('')+'</div>'+
   '<div class="card"><h3 style="margin-top:0">📨 הקישור לטופס</h3><div class="mut" dir="ltr" style="word-break:break-all">'+esc(EVENT_FORM_URL)+'</div>'+
   '<div class="btns"><a class="btn grn" href="'+wa+'" target="_blank" rel="noopener">💬 שליחה בווטסאפ</a><button class="btn light" onclick="copyTxt(EVENT_FORM_URL)">📋 העתקה</button><a class="btn light" href="'+EVENT_FORM_URL+'" target="_blank" rel="noopener">👁 פתיחה</a></div>'+
   '<div class="mut">הזמנה שנשלחת נכנסת ישר ליומן האירועים עם המחיר מהמחירון. מי שאין לו כרטיס – נפתח לו כרטיס.</div><button class="btn light sm" onclick="go(\'evlist\')">✏️ לכל האירועים</button></div>'};
 SCREENS.evform=function(pre){const types=(D.evTypes&&D.evTypes.length)?[...D.evTypes]:['בר מצווה','ברית','חתונה','אזכרה','אחר'];
  EVENT_PRICES.forEach(p=>{if(!types.some(x=>String(x).trim()===p.type))types.push(p.type)});
  $('main').innerHTML=demoNote()+'<div class="card"><label style="margin-top:0">סוג אירוע</label><select id="ek" onchange="evK()">'+types.map(x=>'<option value="'+esc(x)+'">'+esc(x)+'</option>').join('')+'<option value="yah">🕯 אזכרה שנתית (תזכורת בלבד, בלי אולם)</option></select>'+
-  '<label id="edl">תאריך</label><input id="ed" type="date" value="'+esc(pre||D.today||todayISO())+'">'+
+  '<label id="edl">תאריך</label><input id="ed" type="date" onchange="evFree()" value="'+esc(pre||D.today||todayISO())+'"><div id="evfr" class="mut" style="margin-top:6px" aria-live="polite"></div>'+
   '<div id="edxW" style="display:none"><label class="check"><input type="checkbox" id="edx"> אין תאריך פטירה – זה תאריך האזכרה הקרובה</label></div>'+
   '<label>מתפלל / מזמין</label>'+memberField('ep','בחרו מהרשימה או הקלידו שם')+
   '<div id="eyW"><label>שם הנפטר (לזכר)</label><input id="ey"></div>'+
   '<div id="ehW"><label class="check"><input type="checkbox" id="eh" checked> האירוע באולם</label><div class="two"><div><label>שעת התחלה</label><input id="es" type="time"></div><div><label>שעת סיום</label><input id="ee" type="time"></div></div><label>מחיר (₪)</label><input id="epr" type="number" inputmode="decimal" min="0"></div>'+
   '<label>טלפון (אם לא ברשימת המתפללים)</label><input id="eph" type="tel" inputmode="tel"><label>הערות</label><input id="en">'+
   '<button class="btn gold" id="evGo" onclick="sendEv()">💾 שמור אירוע</button><div id="res"></div></div>';evK()};
-let evAuto='';
-function evK(){const k=val('ek'),y=k==='yah',pr=evPrice(k),pe=$('epr');
+let evAuto='',evFrN=0;
+// בדיקה אם התאריך פנוי באולם (הודעה בלבד – הגבאי יכול לשמור בכל זאת)
+async function evFree(){const n=++evFrN,e=$('evfr'),d=val('ed');if(!e)return;e.textContent='';if(!d||val('ek')==='yah')return;e.textContent='בודק אם התאריך פנוי…';
+ try{const a=(await call('getHallMonth',Number(d.slice(0,4)),Number(d.slice(5,7)))||[]).filter(x=>Number(x.day)===Number(d.slice(8,10)));if(n!==evFrN||!$('evfr'))return;
+  e.innerHTML=a.length?'<span class="chip red">תפוס</span> '+esc(a.map(x=>[x.type,x.person,x.start?x.start+(x.end?'–'+x.end:''):'ללא שעה'].filter(Boolean).join(' · ')).join(' | ')):'<span class="chip grn">✔ האולם פנוי</span>'}
+ catch(x){if(n===evFrN)e.textContent='לא ניתן לבדוק כרגע אם התאריך פנוי'}}
+function evK(){evFree();const k=val('ek'),y=k==='yah',pr=evPrice(k),pe=$('epr');
  // מחיר מהמחירון – רק אם השדה ריק או מולא אוטומטית, כדי לא לדרוס מחיר שהוקלד
- if(pe.value===''||pe.value===evAuto){evAuto=pr?String(pr.price):'';pe.value=evAuto}
+ if(pe.value===''||pe.value===evAuto){evAuto=pr&&pr.price?String(pr.price):'';pe.value=evAuto}
  $('ehW').style.display=y?'none':'';$('edxW').style.display=y?'':'none';$('eyW').style.display=(y||k.includes('אזכרה'))?'':'none';
  $('edl').textContent=y?'תאריך פטירה (לועזי) – האזכרה תחושב כל שנה לפי הלוח העברי':'תאריך'}
 async function sendEv(){const k=val('ek');
