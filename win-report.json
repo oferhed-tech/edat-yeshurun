@@ -1,0 +1,21 @@
+{
+  "ok": true,
+  "errors": [],
+  "shots": [
+    "home",
+    "shabbat",
+    "pay",
+    "aliyah",
+    "people",
+    "card",
+    "debtors",
+    "events",
+    "evform",
+    "hall",
+    "reports",
+    "expense",
+    "payroll",
+    "more",
+    "setup"
+  ]
+}
