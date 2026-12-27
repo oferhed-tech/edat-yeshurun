@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://www.gstatic.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://script.google.com https://script.googleusercontent.com https://firestore.googleapis.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com; frame-src https://edat-yeshurun.firebaseapp.com">
 <meta name="theme-color" content="#0c1b36">
 <title>בית הכנסת עדת ישורון</title>
 <link rel="icon" href="icon-192.png"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-192.png">
@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-27f';
+const APP_BUILD='2026-12-27g';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}

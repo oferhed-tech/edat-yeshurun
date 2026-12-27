@@ -53,8 +53,11 @@ const API = 'https://script.google.com/macros/s/FAKE/exec';
   // מסך ההגדרות מציג גם את כרטיס המצב המהיר (שדה מפתח, מייל, סיסמה) בלי שגיאה
   await p.evaluate(() => go('setup', null, true)); await p.waitForTimeout(300);
   const fbCard = await p.evaluate(() => !!document.getElementById('fbKey') && !!document.getElementById('fbPw') && !!document.getElementById('sApi'));
-  console.log(JSON.stringify({ tReady, first, syncing, after, syncAfter, tCard, cardOld, stillMore, cleared, fbCard, errs }));
+  // ספריית פיירבייס נטענת בתוך האפליקציה (מדיניות האבטחה של הדף מתירה אותה), עם מפתח בדיקה מזויף
+  const fbLoad = await p.evaluate(async () => { localStorage.setItem('ey_fb_key', 'AIzaSyTEST_' + 'x'.repeat(28));
+    try { await fbReady(); return typeof firebase === 'object' && !!FB.db && !!FB.auth ? 'ok' : 'missing'; } catch (e) { return 'error: ' + e.message; } });
+  console.log(JSON.stringify({ tReady, first, syncing, after, syncAfter, tCard, cardOld, stillMore, cleared, fbCard, fbLoad, errs }));
   await b.close();
-  const ok = tReady < 2500 && /100/.test(first) && syncing && /200/.test(after) && !syncAfter && tCard < 1500 && stillMore && cleared && fbCard && !errs.length;
+  const ok = tReady < 2500 && /100/.test(first) && syncing && /200/.test(after) && !syncAfter && tCard < 1500 && stillMore && cleared && fbCard && fbLoad === 'ok' && !errs.length;
   console.log(ok ? 'CACHE_TEST_PASS' : 'CACHE_TEST_FAIL'); process.exit(ok ? 0 : 1);
 })();
