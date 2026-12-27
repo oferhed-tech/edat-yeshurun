@@ -126,6 +126,9 @@ APP_API_FNS_.fbSetKey = function (a) {
   ScriptApp.newTrigger('fbPublishAll').timeBased().after(30 * 1000).create();
   return { ok: true, changed: n };
 };
+// מכשיר חדש (למשל המחשב של בית הכנסת) מקבל מכאן את מפתח האינטרנט של הפרויקט, כדי שיצטרכו בו רק מייל וסיסמה.
+// גם הבקשה הזו עוברת דרך קוד הגישה של המנוע, כמו כל שאר הבקשות.
+APP_API_FNS_.fbGetKey = function () { return { key: fbProps_().getProperty('FB_API_KEY') || '' }; };
 APP_API_FNS_.fbStatus = function () { return { key: !!fbProps_().getProperty('FB_API_KEY') }; };
 // בדיקת זמנים בלבד (לא כותב כלום): כמה זמן לוקח לחשב את כל הכרטיסים
 function fbTimeCards() {
@@ -166,3 +169,6 @@ function fbVerify() {
   return 'בדיקה: ' + ok + ' מתוך ' + Object.keys(docs).length + ' זהים' + (bad.length ? ' | שונים: ' + bad.slice(0, 10).join(', ') : '') +
     ' | יתרה פתוחה ' + (s.balance !== undefined ? s.balance : s.open) + ', חייבים ' + s.debtors + ', מתפללים ' + names.length;
 }
+
+// בדיקה בלבד מהעורך: משווה את כל המסכים בפיירבייס למה שהמנוע מחזיר עכשיו, וכותב את התוצאה ליומן
+function fbVerifyLog() { Logger.log(fbVerify()); }

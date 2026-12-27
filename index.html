@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-27h';
+const APP_BUILD='2026-12-27i';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -165,7 +165,10 @@ function fbReady(){if(FB.p)return FB.p;FB.p=(async()=>{
 async function fbRead(path){const s=await FB.db.doc(path).get();if(!s.exists)return undefined;return JSON.parse(s.data().json)}
 // אחרי שמירה: המנוע מעדכן את העותק בפיירבייס, ואז המסך מתרענן
 function fbAfterWrite(args){call('fbSync',...args).then(async()=>{await refresh();if(LIVE[TAB]&&!busyTyping())try{SCREENS[TAB]()}catch(e){}}).catch(()=>{})}
-async function fbSignIn(create){const key=(val('fbKey')||localStorage.getItem('ey_fb_key')||'').replace(/[\s"',]/g,''),em=val('fbEmail').trim(),pw=val('fbPw');const box=$('fbRes');
+async function fbSignIn(create){let key=(val('fbKey')||localStorage.getItem('ey_fb_key')||'').replace(/[\s"',]/g,'');const em=val('fbEmail').trim(),pw=val('fbPw');const box=$('fbRes');
+ // מכשיר חדש: המפתח כבר שמור במנוע של הגיליון (מהטלפון), אז מושכים אותו משם
+ if(!key){box.innerHTML='<div class="mut">מושך את מפתח הפרויקט מהגיליון…</div>';try{const r=await engineCall('fbGetKey',[]);key=String((r&&r.key)||'').trim()}catch(e){}
+  if(!key){box.innerHTML='';return info('המפתח עוד לא שמור בגיליון. צריך להדביק אותו כאן פעם אחת.')}}
  if(!/^[A-Za-z0-9_\-]{30,60}$/.test(key))return info('המפתח לא נראה תקין. מעתיקים רק את מה שבין המירכאות אחרי apiKey.');
  if(!em||!pw)return info('צריך מייל וסיסמה');
  const old=localStorage.getItem('ey_fb_key');localStorage.setItem('ey_fb_key',key);
@@ -189,7 +192,7 @@ async function fbOff(){localStorage.setItem('ey_fb','0');FB.on=false;try{if(FB.a
 function fbSetupCard(){
  if(FB.on&&FB.user)return '<div class="card"><h3>⚡ מצב מהיר (פיירבייס)</h3><div class="mut">פעיל. המסכים נקראים מפיירבייס, והשמירות ממשיכות לגיליון. מחובר כ־'+esc(FB.user.email||'')+'</div><button class="btn light" onclick="fbOff()">כיבוי המצב המהיר (חזרה לגיליון בלבד)</button></div>';
  return '<div class="card"><h3>⚡ מצב מהיר (פיירבייס)</h3><div class="mut">כניסה פעם אחת במכשיר הזה. הנתונים ממשיכים להישמר בגיליון.</div>'+
-  '<label>מפתח הפרויקט (apiKey מהגדרות הפיירבייס)</label><input id="fbKey" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza…" value="'+esc(localStorage.getItem('ey_fb_key')||'')+'">'+
+  (localStorage.getItem('ey_fb_key')?'<input id="fbKey" type="hidden" value="'+esc(localStorage.getItem('ey_fb_key'))+'">':'<div class="mut">את מפתח הפרויקט האפליקציה מושכת לבד מהגיליון. צריך רק מייל וסיסמה.</div><details><summary class="mut">יש לי מפתח להדביק</summary><input id="fbKey" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza…"></details>')+
   '<label>מייל</label><input id="fbEmail" type="email" dir="ltr" autocomplete="username" value="'+esc((FB.user&&FB.user.email)||'')+'">'+
   '<label>סיסמה</label><input id="fbPw" type="password" dir="ltr" autocomplete="current-password">'+
   '<div class="mut" style="margin-top:6px">בפעם הראשונה החשבון נוצר עם הסיסמה שתבחרו (לפחות 6 תווים). במכשיר נוסף נכנסים עם אותה סיסמה.</div>'+
