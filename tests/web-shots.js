@@ -38,8 +38,9 @@ const fs = require('fs');
   // רישום שבת עם שם חדש: חלון, טלפון, וכרטיס חדש
   await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
   await p.fill('#sp', 'מקץ'); await p.fill('#sm0', 'שמעון חדשי'); await p.fill('#sa0', '72');
-  await p.click('#shGo'); await p.waitForSelector('#npOk'); await shot('shabbat-newperson');
-  await p.fill('#npP', '0521112233'); await p.click('#npOk'); await p.waitForTimeout(700); await shot('shabbat-newperson-done');
+  await p.waitForSelector('#npOk'); await shot('shabbat-newperson');
+  await p.fill('#npP', '0521112233'); await p.click('#npOk'); await p.waitForTimeout(500);
+  await p.click('#shGo'); await p.waitForTimeout(700); await shot('shabbat-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('שמעון חדשי')) errs.push('shabbat: new card not reported');
   // שם חדש: החלון נפתח כבר כשעוזבים את שדה השם (בלי ללחוץ שמור) – רישום שבת ועלייה בודדת
   await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
@@ -63,16 +64,18 @@ const fs = require('fs');
   await p.evaluate(() => { cancelEv(0) }); await p.waitForSelector('#mYes'); await shot('evcancel'); await p.click('#mYes'); await p.waitForTimeout(800);
   // קבלה לשם חדש: חלון עם אפשרות משלם חיצוני
   await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
-  await p.fill('#pm', 'ראובן חדשני'); await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForSelector('#npEx'); await shot('pay-newperson');
-  await p.fill('#npP', '0531112233'); await p.click('#npOk'); await p.waitForTimeout(900); await shot('pay-newperson-done');
+  await p.fill('#pm', 'ראובן חדשני'); await p.dispatchEvent('#pm', 'change'); await p.waitForSelector('#npEx'); await shot('pay-newperson');
+  await p.fill('#npP', '0531112233'); await p.click('#npOk'); await p.waitForTimeout(700);
+  await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForTimeout(900); await shot('pay-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('ראובן חדשני')) errs.push('pay: new card not reported');
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
   await p.fill('#ep', 'ישראלי יעקב'); await p.fill('#epr', '800'); await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-done');
   // אירוע למתפלל שלא ברשימה: נפתח חלון – טלפון חובה, ואז נשמר עם כרטיס חדש
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
-  await p.fill('#ep', 'פלוני אלמוני חדש'); await p.fill('#epr', '300'); await p.click('#evGo'); await p.waitForSelector('#npOk'); await shot('evform-newperson');
+  await p.fill('#ep', 'פלוני אלמוני חדש'); await p.fill('#epr', '300'); await p.waitForSelector('#npOk'); await shot('evform-newperson');
   await p.click('#npOk'); await p.waitForTimeout(200); if (!(await p.$('#npE .err'))) errs.push('new person: phone was not required');
-  await p.fill('#npP', '0501234567'); await p.click('#npOk'); await p.waitForTimeout(600); await shot('evform-newperson-done');
+  await p.fill('#npP', '0501234567'); await p.click('#npOk'); await p.waitForTimeout(500);
+  await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('כרטיס')) errs.push('new person: event not saved with new card');
   // מחירון: המחיר מתמלא לפי סוג האירוע, ומחיר שהוקלד ידנית לא נדרס
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
