@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-27g';
+const APP_BUILD='2026-12-27h';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -171,12 +171,20 @@ async function fbSignIn(create){const key=(val('fbKey')||localStorage.getItem('e
  const old=localStorage.getItem('ey_fb_key');localStorage.setItem('ey_fb_key',key);
  if(old&&old!==key&&window.firebase&&firebase.apps.length){localStorage.setItem('ey_fb','0');return info('המפתח עודכן. סגרו ופתחו את האפליקציה ונסו שוב.')}
  box.innerHTML='<div class="mut">מתחבר…</div>';
- try{await fbReady();if(create)await FB.auth.createUserWithEmailAndPassword(em,pw);else await FB.auth.signInWithEmailAndPassword(em,pw);
-  FB.user=FB.auth.currentUser;box.innerHTML='<div class="mut">מחובר ✔ עכשיו המנוע של הגיליון מעתיק את הנתונים לפיירבייס (עד חצי דקה)…</div>';
+ let step='signin';
+ try{await fbReady();
+  // כפתור אחד: קודם מנסים להיכנס. אם אין עדיין חשבון עם המייל הזה, יוצרים אותו עם הסיסמה שהוקלדה.
+  try{await FB.auth.signInWithEmailAndPassword(em,pw)}
+  catch(e1){if(!/invalid-credential|user-not-found|invalid-login-credentials/.test(e1.code||''))throw e1;
+   step='create';try{await FB.auth.createUserWithEmailAndPassword(em,pw)}
+   catch(e2){if(/email-already-in-use/.test(e2.code||'')){e2.code='auth/wrong-password'}throw e2}}
+  step='engine';FB.user=FB.auth.currentUser;box.innerHTML='<div class="mut">מחובר ✔ עכשיו המנוע של הגיליון מעתיק את הנתונים לפיירבייס (עד חצי דקה)…</div>';
   await engineCall('fbSetKey',[key]);
   localStorage.setItem('ey_fb','1');FB.on=true;cacheClear();toast('המצב המהיר פעיל ✔');TAB='home';boot()}
- catch(e){box.innerHTML='<div class="err">'+esc(fbErr(e))+'</div>'}}
-function fbErr(e){const c=(e&&e.code)||'';return /wrong-password|invalid-credential|user-not-found/.test(c)?'המייל או הסיסמה לא נכונים':/email-already-in-use/.test(c)?'כבר יש חשבון עם המייל הזה. לחצו "כניסה"':/weak-password/.test(c)?'הסיסמה קצרה מדי (לפחות 6 תווים)':/network/.test(c)?'אין חיבור לאינטרנט':(e&&e.message)||String(e)}
+ catch(e){const c=(e&&e.code)||'';box.innerHTML='<div class="err">'+esc(step==='engine'&&!c?'החשבון מוכן, אבל המנוע של הגיליון לא הצליח להעתיק: '+((e&&e.message)||e):fbErr(e))+(c?'<br><small dir="ltr">'+esc(c)+'</small>':'')+'</div>'+
+  (/wrong-password/.test(c)?'<button class="btn light sm" onclick="fbReset()">שליחת מייל לבחירת סיסמה חדשה</button>':'')}}
+async function fbReset(){const em=val('fbEmail').trim();if(!em)return info('צריך מייל');try{await fbReady();await FB.auth.sendPasswordResetEmail(em);info('נשלח מייל ל-'+em+' עם קישור לבחירת סיסמה חדשה. אחרי שתבחרו, חוזרים לכאן ולוחצים שוב על הכפתור.')}catch(e){info(fbErr(e))}}
+function fbErr(e){const c=(e&&e.code)||'';return /wrong-password/.test(c)?'כבר יש חשבון עם המייל הזה, והסיסמה לא מתאימה לו':/invalid-email/.test(c)?'כתובת המייל לא תקינה':/operation-not-allowed/.test(c)?'כניסה במייל וסיסמה לא מופעלת בפרויקט':/api-key/.test(c)?'מפתח הפרויקט לא נכון. כדאי להעתיק שוב את מה שבין המירכאות אחרי apiKey':/too-many-requests/.test(c)?'היו יותר מדי ניסיונות. נסו שוב בעוד כמה דקות':/user-disabled/.test(c)?'החשבון הזה חסום בפרויקט':/email-already-in-use/.test(c)?'כבר יש חשבון עם המייל הזה. לחצו "כניסה"':/weak-password/.test(c)?'הסיסמה קצרה מדי (לפחות 6 תווים)':/network/.test(c)?'אין חיבור לאינטרנט':(e&&e.message)||String(e)}
 async function fbOff(){localStorage.setItem('ey_fb','0');FB.on=false;try{if(FB.auth)await FB.auth.signOut()}catch(e){}cacheClear();toast('חזרה לעבודה מול הגיליון בלבד');TAB='home';boot()}
 function fbSetupCard(){
  if(FB.on&&FB.user)return '<div class="card"><h3>⚡ מצב מהיר (פיירבייס)</h3><div class="mut">פעיל. המסכים נקראים מפיירבייס, והשמירות ממשיכות לגיליון. מחובר כ־'+esc(FB.user.email||'')+'</div><button class="btn light" onclick="fbOff()">כיבוי המצב המהיר (חזרה לגיליון בלבד)</button></div>';
@@ -184,8 +192,8 @@ function fbSetupCard(){
   '<label>מפתח הפרויקט (apiKey מהגדרות הפיירבייס)</label><input id="fbKey" dir="ltr" autocomplete="off" spellcheck="false" placeholder="AIza…" value="'+esc(localStorage.getItem('ey_fb_key')||'')+'">'+
   '<label>מייל</label><input id="fbEmail" type="email" dir="ltr" autocomplete="username" value="'+esc((FB.user&&FB.user.email)||'')+'">'+
   '<label>סיסמה</label><input id="fbPw" type="password" dir="ltr" autocomplete="current-password">'+
-  '<div class="mut" style="margin-top:6px">בפעם הראשונה: "יצירת חשבון", עם סיסמה שתבחרו (לפחות 6 תווים). אחר כך, במכשיר נוסף: "כניסה".</div>'+
-  '<div class="btns"><button class="btn gold" onclick="fbSignIn(true)">יצירת חשבון</button><button class="btn light" onclick="fbSignIn(false)">כניסה</button></div><div id="fbRes"></div>'+
+  '<div class="mut" style="margin-top:6px">בפעם הראשונה החשבון נוצר עם הסיסמה שתבחרו (לפחות 6 תווים). במכשיר נוסף נכנסים עם אותה סיסמה.</div>'+
+  '<div class="btns"><button class="btn gold" onclick="fbSignIn()">כניסה / יצירת חשבון</button></div><div id="fbRes"></div>'+
   (FB.on?'<button class="btn light" onclick="fbOff()">כיבוי המצב המהיר</button>':'')+'</div>'}
 
 /* ---------- זיכרון מקומי לפתיחה מיידית ----------
