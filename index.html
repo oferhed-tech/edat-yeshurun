@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-27c';
+const APP_BUILD='2026-12-27f';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -132,10 +132,52 @@ try{const h=new URLSearchParams(location.hash.slice(1));const c=h.get('code')||h
 let DEMO=FORCE_DEMO||!CFG.api||!CFG.code;
 async function call(fn,...args){
  if(DEMO)return demoCall(fn,args);
+ if(FB.on&&FB_READ[fn]){const path=FB_READ[fn](args);if(path){try{await fbReady();if(FB.user){const v=await fbRead(path);if(v!==undefined)return v}}catch(e){}}}
+ const res=await engineCall(fn,args);if(FB.on&&FB_WRITE[fn])fbAfterWrite(args);return res;
+}
+async function engineCall(fn,args){
  const r=await fetch(CFG.api,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({k:CFG.code,fn,args}),credentials:'omit',referrerPolicy:'no-referrer'});
  const t=await r.text();let d;try{d=JSON.parse(t)}catch(e){throw new Error(t.trim()==='unauthorized'?'קוד הגישה לא נכון. כדאי להעתיק אותו שוב מהגיליון (Apps Script ← הגדרות הפרויקט ← מאפייני סקריפט ← APP_TOKEN) ולהדביק במסך ⚙️':'המנוע לא ענה כמו שצריך. כדאי לבדוק שכתובת המנוע הועתקה במלואה ומסתיימת ב־/exec')}
  if(!d.ok)throw new Error(d.error||'שגיאה');return d.result;
 }
+
+
+/* ---------- מצב מהיר: קריאה מפיירבייס ----------
+ * כשהמצב המהיר פעיל, מסכי התצוגה (בית, כרטיס, חייבים, אירועים) נקראים מפיירבייס, שם המנוע של הגיליון
+ * שומר עותק מוכן שלהם. כל שמירה ממשיכה ללכת לגיליון בדיוק כמו היום, ואחריה המנוע מעדכן את העותק.
+ * כיבוי המצב המהיר (במסך ⚙️) מחזיר את האפליקציה לעבודה מול הגיליון בלבד. */
+const FB_CFG={apiKey:'__FB_API_KEY__',authDomain:'edat-yeshurun.firebaseapp.com',projectId:'edat-yeshurun'};
+const FB_SDK='https://www.gstatic.com/firebasejs/10.14.1/';
+const FB={on:localStorage.getItem('ey_fb')==='1',user:null,db:null,auth:null,p:null};
+const fbKey=n=>String(n||'').trim().replace(/\//g,'_').replace(/^\.+$/,'_')||'_';
+const FB_READ={boot:()=>'views/boot',getHomeInfo:()=>'views/home',getDebtors:()=>'views/debtors',
+ getEventsView:a=>(!(+a[1])&&[7,14,30,60].includes(+a[0]))?'views/events_'+(+a[0])+'_0':null,
+ getMemberCard:a=>a[0]?'cards/'+fbKey(a[0]):null};
+const FB_WRITE={saveShabbat:1,payment:1,addAliyah:1,saveMemberApp:1,markReminded:1,cancelHallApp:1,updateHallApp:1,addMemberApp:1,mergeMembersApp:1,resolveFormApp:1,addEventApp:1,addExpense:1,generatePayroll:1};
+function fbLoad(src){return new Promise((ok,no)=>{const e=document.createElement('script');e.src=FB_SDK+src;e.onload=ok;e.onerror=()=>no(new Error('לא הצלחתי לטעון את פיירבייס'));document.head.appendChild(e)})}
+function fbReady(){if(FB.p)return FB.p;FB.p=(async()=>{
+ await fbLoad('firebase-app-compat.js');await fbLoad('firebase-auth-compat.js');await fbLoad('firebase-firestore-compat.js');
+ const app=firebase.apps.length?firebase.app():firebase.initializeApp(FB_CFG);FB.auth=app.auth();FB.db=app.firestore();
+ try{await FB.db.enablePersistence({synchronizeTabs:true})}catch(e){}
+ await new Promise(r=>{const u=FB.auth.onAuthStateChanged(x=>{FB.user=x;u();r()})});
+ FB.auth.onAuthStateChanged(x=>FB.user=x);return FB})();FB.p.catch(()=>{FB.p=null});return FB.p}
+async function fbRead(path){const s=await FB.db.doc(path).get();if(!s.exists)return undefined;return JSON.parse(s.data().json)}
+// אחרי שמירה: המנוע מעדכן את העותק בפיירבייס, ואז המסך מתרענן
+function fbAfterWrite(args){call('fbSync',...args).then(async()=>{await refresh();if(LIVE[TAB]&&!busyTyping())try{SCREENS[TAB]()}catch(e){}}).catch(()=>{})}
+async function fbSignIn(create){const em=val('fbEmail').trim(),pw=val('fbPw');const box=$('fbRes');
+ if(!em||!pw)return info('צריך מייל וסיסמה');box.innerHTML='<div class="mut">מתחבר…</div>';
+ try{await fbReady();if(create)await FB.auth.createUserWithEmailAndPassword(em,pw);else await FB.auth.signInWithEmailAndPassword(em,pw);
+  FB.user=FB.auth.currentUser;localStorage.setItem('ey_fb','1');FB.on=true;cacheClear();toast('המצב המהיר פעיל ✔');TAB='home';boot()}
+ catch(e){box.innerHTML='<div class="err">'+esc(fbErr(e))+'</div>'}}
+function fbErr(e){const c=(e&&e.code)||'';return /wrong-password|invalid-credential|user-not-found/.test(c)?'המייל או הסיסמה לא נכונים':/email-already-in-use/.test(c)?'כבר יש חשבון עם המייל הזה. לחצו "כניסה"':/weak-password/.test(c)?'הסיסמה קצרה מדי (לפחות 6 תווים)':/network/.test(c)?'אין חיבור לאינטרנט':(e&&e.message)||String(e)}
+async function fbOff(){localStorage.setItem('ey_fb','0');FB.on=false;try{if(FB.auth)await FB.auth.signOut()}catch(e){}cacheClear();toast('חזרה לעבודה מול הגיליון בלבד');TAB='home';boot()}
+function fbSetupCard(){
+ if(FB.on&&FB.user)return '<div class="card"><h3>⚡ מצב מהיר (פיירבייס)</h3><div class="mut">פעיל. המסכים נקראים מפיירבייס, והשמירות ממשיכות לגיליון. מחובר כ־'+esc(FB.user.email||'')+'</div><button class="btn light" onclick="fbOff()">כיבוי המצב המהיר (חזרה לגיליון בלבד)</button></div>';
+ return '<div class="card"><h3>⚡ מצב מהיר (פיירבייס)</h3><div class="mut">כניסה פעם אחת במכשיר הזה. הנתונים ממשיכים להישמר בגיליון.</div>'+
+  '<label>מייל</label><input id="fbEmail" type="email" dir="ltr" autocomplete="username" value="'+esc((FB.user&&FB.user.email)||'')+'">'+
+  '<label>סיסמה</label><input id="fbPw" type="password" dir="ltr" autocomplete="current-password">'+
+  '<div class="btns"><button class="btn gold" onclick="fbSignIn(false)">כניסה</button><button class="btn light" onclick="fbSignIn(true)">יצירת חשבון</button></div><div id="fbRes"></div>'+
+  (FB.on?'<button class="btn light" onclick="fbOff()">כיבוי המצב המהיר</button>':'')+'</div>'}
 
 /* ---------- זיכרון מקומי לפתיחה מיידית ----------
  * הנתונים האחרונים שהמנוע החזיר נשמרים במכשיר, כך שהמסך נפתח מיד,
@@ -193,7 +235,7 @@ async function boot(){
 }
 function bootHeader(){D.members=D.members||(D.people||[]).map(p=>p.name);
  $('org').textContent=D.org||'בית הכנסת עדת ישורון';
- $('sub').textContent=(D.parasha?'פרשת '+D.parasha:'')+(DEMO?' · מצב הדגמה':'');}
+ $('sub').textContent=(D.parasha?'פרשת '+D.parasha:'')+(DEMO?' · מצב הדגמה':'')+(FB.on&&!DEMO?' · ⚡':'');}
 function bootShow(){bootHeader();
  go(TAB==='setup'?'setup':'home',null,true);
  if(START_SCREEN)openStart(START_SCREEN);
@@ -742,7 +784,7 @@ SCREENS.setup=function(){
   '<button class="btn gold" onclick="saveSetup()">שמור והתחבר</button>'+
   (CFG.api&&CFG.code?'<button class="btn light" onclick="copyLink()">🔗 העתק קישור חיבור למכשיר אחר</button>':'')+
   '<button class="btn light" onclick="testConn()">🔎 בדיקת חיבור</button><div id="connRes"></div>'+
-  (CFG.api?'<button class="btn light" onclick="clearSetup()">ניתוק מהגיליון (מצב הדגמה)</button>':'')+'<div class="mut" style="margin-top:12px;text-align:center">גרסת אפליקציה '+APP_BUILD+(CFG.api?' · פריסה '+esc((CFG.api.split('/s/')[1]||'').replace('/exec','').slice(-6)):'')+'</div></div>'};
+  (CFG.api?'<button class="btn light" onclick="clearSetup()">ניתוק מהגיליון (מצב הדגמה)</button>':'')+'<div class="mut" style="margin-top:12px;text-align:center">גרסת אפליקציה '+APP_BUILD+(CFG.api?' · פריסה '+esc((CFG.api.split('/s/')[1]||'').replace('/exec','').slice(-6)):'')+'</div></div>'+(CFG.api?fbSetupCard():'')};
 function toggleCode(){const e=$('sCode');e.type=e.type==='password'?'text':'password'}
 function copyCode(){const t=cleanCode(val('sCode'));if(!t)return info('אין קוד להעתקה');
  (navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toast('הקוד הועתק ✔'),()=>{toggleCode();info('לא הצלחתי להעתיק. הקוד מוצג עכשיו בשדה, אפשר לסמן ולהעתיק.')})}
