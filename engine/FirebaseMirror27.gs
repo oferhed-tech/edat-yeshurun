@@ -94,7 +94,7 @@ function fbPublishAll(maxMs) {
   if (!fbProps_().getProperty('FB_API_KEY')) return 'no key';
   const lock = LockService.getScriptLock(); if (!lock.tryLock(1000)) return 'busy';
   try {
-    const t0 = Date.now(); maxMs = maxMs || 240000;
+    const t0 = Date.now(); maxMs = (typeof maxMs === 'number' && maxMs > 0) ? maxMs : 240000; // טריגר מעביר אובייקט אירוע
     const docs = fbQuickDocs_(); let n = fbCommit_(docs);
     const names = fbAllNames_(docs['views/boot']); const p = fbProps_();
     let i = Number(p.getProperty('FB_CARD_POS') || 0); if (i >= names.length) i = 0;
@@ -122,6 +122,8 @@ APP_API_FNS_.fbSetKey = function (a) {
   fbToken_();
   const n = fbPublishAll(20000);
   fbEnsureTrigger_();
+  // שאר הכרטיסים מועתקים ברקע תוך דקה, בלי לעכב את האפליקציה
+  ScriptApp.newTrigger('fbPublishAll').timeBased().after(30 * 1000).create();
   return { ok: true, changed: n };
 };
 APP_API_FNS_.fbStatus = function () { return { key: !!fbProps_().getProperty('FB_API_KEY') }; };
