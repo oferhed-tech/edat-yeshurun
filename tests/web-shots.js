@@ -41,6 +41,21 @@ const fs = require('fs');
   await p.click('#shGo'); await p.waitForSelector('#npOk'); await shot('shabbat-newperson');
   await p.fill('#npP', '0521112233'); await p.click('#npOk'); await p.waitForTimeout(700); await shot('shabbat-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('שמעון חדשי')) errs.push('shabbat: new card not reported');
+  // שם חדש: החלון נפתח כבר כשעוזבים את שדה השם (בלי ללחוץ שמור) – רישום שבת ועלייה בודדת
+  await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
+  await p.fill('#sm2', 'גדליה חדשן'); await p.dispatchEvent('#sm2', 'change'); await p.waitForSelector('#npOk', { timeout: 3000 }).catch(() => errs.push('shabbat: popup did not open on leaving the name field'));
+  await shot('shabbat-leave-popup');
+  if (await p.$('#npOk')) { await p.fill('#npP', '0541112233'); await p.click('#npOk'); await p.waitForTimeout(600);
+    if (await p.inputValue('#sm2') !== 'גדליה חדשן') errs.push('shabbat: name field not kept after new card');
+    if (!(await p.evaluate(() => D.members.includes('גדליה חדשן')))) errs.push('shabbat: new card not in list'); }
+  await p.evaluate(() => openStart('aliyah')); await p.waitForTimeout(300);
+  await p.fill('#am', 'נחמיה חדשני'); await p.dispatchEvent('#am', 'change'); await p.waitForSelector('#npOk', { timeout: 3000 }).catch(() => errs.push('aliyah: popup did not open on leaving the name field'));
+  await shot('aliyah-leave-popup');
+  if (await p.$('#npNo')) await p.click('#npNo');
+  await p.fill('#aa', '36'); await p.click('#alGo'); await p.waitForSelector('#npOk', { timeout: 3000 }).catch(() => errs.push('aliyah: popup did not open on save'));
+  if (await p.$('#npOk')) { await p.fill('#npP', '0551112233'); await p.click('#npOk'); await p.waitForTimeout(700); }
+  if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('נשמר')) errs.push('aliyah: not saved after new card');
+  await shot('aliyah-newperson-done');
   // עריכה וביטול אירוע
   await p.evaluate(() => openStart('evlist')); await p.waitForTimeout(500); await shot('evlist');
   await p.evaluate(() => go('evedit', 0)); await p.waitForTimeout(300); await p.fill('#xpr', '900'); await shot('evedit');

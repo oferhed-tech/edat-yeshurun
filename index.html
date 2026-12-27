@@ -215,7 +215,8 @@ SCREENS.shabbat=function(k){SHN=0;if(k)SHK=k;const hol=SHK==='hol';
   '<div class="mut" style="margin-top:8px">ממלאים מתפלל וסכום לכל עלייה. שורות ריקות לא נשמרות.</div></div>'+
   dl('mlist',D.members)+dl('tlist',D.types||SH_TYPES)+'<div id="shr">'+[...SH_TYPES,'',''].map((t,i)=>shRow(i,t)).join('')+'</div>'+
   '<button class="btn light" onclick="addShRow()">➕ שורה נוספת</button><div id="shsum" class="mut" style="margin-top:10px;text-align:center"></div>'+
-  '<button class="btn gold" id="shGo" onclick="saveShabbat()">💾 שמור את כל העליות</button><div id="res"></div>'};
+  '<button class="btn gold" id="shGo" onclick="saveShabbat()">💾 שמור את כל העליות</button><div id="res"></div>';
+ $('shr').addEventListener('change',e=>{const t=e.target;if(t&&/^sm\d+$/.test(t.id))nameCheck(t.id)})};
 function addShRow(){const d=document.createElement('div');d.innerHTML=shRow(SHN,'');$('shr').appendChild(d.firstChild)}
 function shRows(){const out=[];for(let i=0;i<SHN;i++){if(!$('sm'+i))continue;const n=val('sm'+i).trim(),a=parseFloat(val('sa'+i))||0,note=val('sn'+i).trim();if(n||a>0)out.push({i,type:val('sy'+i).trim(),name:n,amount:a,note})}return out}
 function shSum(){let s=0,c=0;shRows().forEach(r=>{if(r.amount>0){s+=r.amount;c++}});$('shsum').textContent=c?('סה״כ '+c+' עליות · '+money(s)):''}
@@ -244,7 +245,7 @@ SCREENS.pay=function(pre){ITEMS=[];PAY={over:false,dup:false,don:null};
   '<div class="two"><div><label>סכום (₪)</label><input id="pa" type="number" inputmode="decimal" min="0" step="any"></div><div><label>אמצעי תשלום</label><select id="pp">'+opts(D.methods)+'</select></div></div>'+
   '<div class="two"><div><label>תאריך</label><input id="pt" type="date" value="'+esc(D.today||todayISO())+'"></div><div><label>טלפון (למי שלא ברשימה)</label><input id="ph" type="tel" inputmode="tel"></div></div>'+
   '<button class="btn gold" id="payGo" onclick="sendPay()">🧾 שמור והפק קבלה</button><div id="res"></div></div></div>';
- $('pm').addEventListener('change',loadItems);if(pre)loadItems()};
+ watchName('pm','ph','משלם חיצוני – בלי כרטיס (לא נכנס לחוב של מתפלל)',loadItems);if(pre)loadItems()};
 function tgYear(){$('yrw').style.display=val('pc')==='פרנסה שנתית'?'block':'none'}
 async function loadItems(){const n=val('pm').trim();ITEMS=[];if(!n){$('items').innerHTML='';return}
  $('items').innerHTML='<div class="mut" style="margin-top:8px">טוען חיובים פתוחים…</div>';
@@ -256,6 +257,7 @@ function sumItems(){let s=0,yr='';const cats={};chosen().forEach(x=>{s+=Number(x
  if(s>0)$('pa').value=r2(s);const ks=Object.keys(cats);if(ks.length===1){$('pc').value=ks[0];if(yr)$('py').value=yr;tgYear()}}
 let PAY_NEW='';
 async function sendPay(pick,ext){
+ if(!pick&&!ext&&PAY_EXT&&PAY_EXT===normN(val('pm'))&&!findMember(val('pm')))return sendPay(val('pm').trim(),true);
  if(!pick&&!ext&&val('pm').trim()&&!findMember(val('pm'))){let p;try{p=await ensurePerson(val('pm').trim(),val('ph').trim(),'משלם חיצוני – בלי כרטיס (לא נכנס לחוב של מתפלל)')}catch(e){$('res').innerHTML=errBox(e);return}
   if(!p)return;if(p.extra)return sendPay(val('pm').trim(),true);
   $('pm').value=p.name;if(p.phone)$('ph').value=p.phone;
@@ -299,11 +301,16 @@ SCREENS.aliyah=function(){AL_FORCE=false;
   '<div class="two"><div><label>סכום (₪)</label><input id="aa" type="number" inputmode="decimal" min="0" step="any"></div><div><label>תאריך</label><input id="at" type="date" value="'+esc(D.today||todayISO())+'"></div></div>'+
   '<label>הערות</label><input id="an" placeholder="לא חובה">'+
   '<div id="aphw" style="display:none"><label>טלפון (חובה למתפלל חדש)</label><input id="aph" type="tel" inputmode="tel"></div>'+
-  '<button class="btn gold" id="alGo" onclick="sendAl()">💾 שמור</button><div id="res"></div></div>'};
+  '<button class="btn gold" id="alGo" onclick="sendAl()">💾 שמור</button><div id="res"></div></div>';watchName('am','aph')};
 async function sendAl(force,pick){
  const o={member:(pick||val('am')).trim(),type:val('aty'),detail:val('ad'),amount:val('aa'),date:val('at'),phone:val('aph').trim(),forceNew:!!force||AL_FORCE};
  const note=val('an').trim();
  if(!o.member)return info('בחרו מתפלל');if(!(parseFloat(o.amount)>0))return info('הקלידו סכום');
+ // שם שלא ברשימה: אותו חלון כרטיס חדש (טלפון חובה) כמו בשאר המסכים
+ if(!pick&&!o.forceNew&&!findMember(o.member)){let p;try{p=await ensurePerson(o.member,o.phone)}catch(e){$('res').innerHTML=errBox(e);return}
+  if(!p){$('am').style.borderColor='#c00';return info('השם "'+o.member+'" לא ברשימה. בחרו שם קיים או פתחו לו כרטיס, ואז שמרו שוב.')}
+  o.member=p.name;$('am').value=p.name;$('am').style.borderColor='';if(p.phone)o.phone=p.phone}
+ else if(findMember(o.member))o.member=findMember(o.member);
  const b=$('alGo');
  // מתפלל קיים עם הערה: נשמר דרך רישום השבת, שיודע לשמור הערות
  if(note&&!o.forceNew&&(D.members||[]).includes(o.member)){busy(b,true);
@@ -441,7 +448,7 @@ SCREENS.evedit=function(i){const e=EL.list[i];if(!e)return go('evlist');
   '<div class="two"><div><label>שעת התחלה</label><input id="xs" type="time" value="'+esc(e.start)+'"></div><div><label>שעת סיום</label><input id="xe" type="time" value="'+esc(e.end)+'"></div></div>'+
   '<div class="two"><div><label>מחיר (₪)</label><input id="xpr" type="number" inputmode="decimal" min="0" value="'+esc(e.price)+'"></div><div><label>טלפון</label><input id="xph" type="tel" inputmode="tel" value="'+esc(e.phone)+'"></div></div>'+
   '<label>הערות</label><input id="xn" value="'+esc(e.notes)+'">'+
-  '<button class="btn gold" id="xGo" onclick="saveEvEdit('+i+')">💾 שמירת השינויים</button><button class="btn light" style="color:var(--red)" onclick="cancelEv('+i+')">✖ ביטול האירוע</button><div id="res"></div></div>'};
+  '<button class="btn gold" id="xGo" onclick="saveEvEdit('+i+')">💾 שמירת השינויים</button><button class="btn light" style="color:var(--red)" onclick="cancelEv('+i+')">✖ ביטול האירוע</button><div id="res"></div></div>';watchName('xp','xph')};
 async function saveEvEdit(i){const e=EL.list[i];
  const o=Object.assign(evKey(e),{type:val('xk'),date:val('xd'),person:val('xp').trim(),deceased:val('xy').trim(),inHall:$('xh').checked,start:val('xs'),end:val('xe'),price:val('xpr')&&Number(val('xpr'))>0?val('xpr'):'',phone:val('xph').trim(),notes:val('xn').trim()});
  if(!o.date)return info('חסר תאריך');if(!o.person)return info('חסר שם מתפלל / מזמין');
@@ -480,7 +487,11 @@ function newPersonDialog(typed,phone,extra){return new Promise(res=>{const sim=s
   const ex=findMember(n);done(ex?{pick:ex}:{name:n,phone:p})};
  setTimeout(()=>{const f=m.querySelector(phone?'#npOk':'#npP');if(f&&!sim.length)f.focus()},50)})}
 // מחזיר {name} של כרטיס קיים או חדש, {extra:true} לכפתור הנוסף, או null בביטול
+const NP_INFLIGHT={};
 async function ensurePerson(typed,phone,extra){const hit=findMember(typed);if(hit)return {name:hit};
+ const k=normN(typed);if(NP_INFLIGHT[k])return NP_INFLIGHT[k];
+ const pr=ensurePersonCore_(typed,phone,extra);NP_INFLIGHT[k]=pr;try{return await pr}finally{delete NP_INFLIGHT[k]}}
+async function ensurePersonCore_(typed,phone,extra){const hit=findMember(typed);if(hit)return {name:hit};
  const r=await newPersonDialog(typed,phone,extra);if(!r)return null;if(r.extra)return r;if(r.pick)return {name:r.pick,picked:true};
  let c=await call('addMemberApp',{name:r.name,phone:r.phone});
  if(c&&c.status==='phone'){if(await ask(c.msg+'.\nלהשתמש בכרטיס הקיים שלו?','כן, זה הוא','לא'))return {name:c.name,picked:true};return null}
@@ -489,6 +500,20 @@ async function ensurePerson(typed,phone,extra){const hit=findMember(typed);if(hi
  const nm=(c&&c.name)||r.name;
  if(!D.members.includes(nm))D.members.push(nm);if(D.people&&!D.people.some(p=>p.name===nm))D.people.push({name:nm,phone:r.phone,kind:'מזדמן'});
  return {name:nm,phone:r.phone,created:c&&c.status==='ok'}}
+// שם חדש: החלון נפתח מיד כשעוזבים את שדה השם (ונבדק שוב בשמירה)
+let PAY_EXT='';
+async function nameCheck(id,phoneId,extra){const el=$(id);if(!el)return null;const t=el.value.trim();
+ if(!t){el.style.borderColor='';return null}
+ const hit=findMember(t);if(hit){el.style.borderColor='';if(hit!==t)el.value=hit;return {name:hit}}
+ if(extra&&PAY_EXT&&PAY_EXT===normN(t))return {extra:true};
+ const ph=phoneId&&$(phoneId)?$(phoneId).value.trim():'';
+ let r;try{r=await ensurePerson(t,ph,extra)}catch(e){toast((e&&e.message)||String(e));return null}
+ if(!$(id)||el.value.trim()!==t)return r;
+ if(!r){el.style.borderColor='#c00';return null}
+ el.style.borderColor='';if(r.extra){PAY_EXT=normN(t);return r}
+ if(r.name)el.value=r.name;if(r.phone&&phoneId&&$(phoneId)&&!$(phoneId).value)$(phoneId).value=r.phone;
+ if(id==='pm'&&r.created)PAY_NEW=r.name;return r}
+function watchName(id,phoneId,extra,after){const el=$(id);if(el)el.addEventListener('change',async()=>{await nameCheck(id,phoneId,extra);if(after)after()})}
 function pickSimilar(name,list){return new Promise(res=>{const m=document.createElement('div');m.className='mask';
  m.innerHTML='<div class="sheet"><p><b>נמצאו כרטיסים דומים ל"'+esc(name)+'"</b></p><div class="mut">האם זה אחד מהם?</div>'+
   list.map((c,i)=>'<button class="btn grn sm" data-i="'+i+'">כן – '+esc(c.name)+(c.phone?' · '+esc(c.phone):'')+' ('+esc(c.why)+')</button>').join('')+
@@ -562,7 +587,7 @@ SCREENS.evform=function(pre){const types=(D.evTypes&&D.evTypes.length)?[...D.evT
   '<div id="eyW"><label>שם הנפטר (לזכר)</label><input id="ey"></div>'+
   '<div id="ehW"><label class="check"><input type="checkbox" id="eh" checked> האירוע באולם</label><div class="two"><div><label>שעת התחלה</label><input id="es" type="time"></div><div><label>שעת סיום</label><input id="ee" type="time"></div></div><label>מחיר (₪)</label><input id="epr" type="number" inputmode="decimal" min="0"></div>'+
   '<label>טלפון (אם לא ברשימת המתפללים)</label><input id="eph" type="tel" inputmode="tel"><label>הערות</label><input id="en">'+
-  '<button class="btn gold" id="evGo" onclick="sendEv()">💾 שמור אירוע</button><div id="res"></div></div>';evK()};
+  '<button class="btn gold" id="evGo" onclick="sendEv()">💾 שמור אירוע</button><div id="res"></div></div>';evK();watchName('ep','eph')};
 let evAuto='',evFrN=0;
 // בדיקה אם התאריך פנוי באולם (הודעה בלבד – הגבאי יכול לשמור בכל זאת)
 async function evFree(){const n=++evFrN,e=$('evfr'),d=val('ed');if(!e)return;e.textContent='';if(!d||val('ek')==='yah')return;e.textContent='בודק אם התאריך פנוי…';
