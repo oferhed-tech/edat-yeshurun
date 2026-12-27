@@ -23,6 +23,8 @@ jobs:
         run: node tests/web-shots.js . shots
       - name: Event order form (mock engine)
         run: node tests/event-form.js . shots
+      - name: Instant open from saved data (mock engine)
+        run: node tests/cache-open.js .
       - uses: actions/upload-artifact@v4
         if: always()
         with:

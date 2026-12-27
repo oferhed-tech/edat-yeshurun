@@ -86,6 +86,7 @@ nav button.on{color:var(--navy);background:var(--goldl)}
 #prt{display:none}
 @media print{body>*{display:none!important}body>#prt{display:block!important}}
 @media(min-width:760px){.stats{grid-template-columns:repeat(4,1fr)}.tiles{grid-template-columns:repeat(6,1fr)}.cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}}
+body.syncing::after{content:'מתעדכן…';position:fixed;top:8px;left:10px;font-size:11px;line-height:1;background:rgba(0,0,0,.55);color:#fff;padding:4px 9px;border-radius:10px;z-index:999;pointer-events:none}
 </style></head><body>
 <header class="hero" id="hero">
  <div class="hrow"><img src="logo-360.png" alt="לוגו בית הכנסת עדת ישורון"><div><h1 id="org">בית הכנסת עדת ישורון</h1><div class="sub" id="sub">טוען…</div></div>
@@ -109,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-24b';
+const APP_BUILD='2026-12-27c';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -136,6 +137,27 @@ async function call(fn,...args){
  if(!d.ok)throw new Error(d.error||'שגיאה');return d.result;
 }
 
+/* ---------- זיכרון מקומי לפתיחה מיידית ----------
+ * הנתונים האחרונים שהמנוע החזיר נשמרים במכשיר, כך שהמסך נפתח מיד,
+ * ובמקביל נטענים הנתונים העדכניים מהמנוע ומחליפים את השמורים.
+ * רק מסכי תצוגה משתמשים בזה. חיובים לתשלום ושמירות תמיד הולכים ישר למנוע.
+ * הזיכרון נמחק כשמשנים את פרטי החיבור. */
+const CACHE_KEY='ey_cache_v1';let NAVSEQ=0,SYNCN=0;
+function cacheAll(){try{const c=JSON.parse(localStorage.getItem(CACHE_KEY)||'null');if(c&&c.api===CFG.api&&c.d)return c}catch(e){}return {api:CFG.api,d:{}}}
+function cacheGet(k){if(DEMO)return null;const v=cacheAll().d[k];return v===undefined?null:v}
+function cachePut(k,v){if(DEMO)return;try{const c=cacheAll();c.d[k]=v;c.t=Date.now();localStorage.setItem(CACHE_KEY,JSON.stringify(c))}catch(e){try{localStorage.removeItem(CACHE_KEY)}catch(x){}}}
+function cacheClear(){try{localStorage.removeItem(CACHE_KEY)}catch(e){}}
+function syncMark(on){SYNCN=Math.max(0,SYNCN+(on?1:-1));document.body.classList.toggle('syncing',SYNCN>0)}
+const busyTyping=()=>{const a=document.activeElement;return !!(a&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName))||!!document.querySelector('.mask')};
+// מציג מיד את התשובה השמורה (אם יש), ואז את התשובה החדשה מהמנוע – רק אם עדיין באותו מסך
+async function callCached(fn,args,draw){args=args||[];const k=fn+'|'+JSON.stringify(args);const old=cacheGet(k);const seq=NAVSEQ;let shown=false;
+ if(old!==null){try{draw(old,true);shown=true}catch(e){}}
+ if(shown)syncMark(true);
+ try{const r=await call(fn,...args);cachePut(k,r);
+  if(seq===NAVSEQ&&!(shown&&JSON.stringify(r)===JSON.stringify(old))&&!(shown&&busyTyping()))draw(r,false);return r}
+ catch(e){if(!shown)throw e;toast('לא הצלחתי לעדכן מהגיליון – מוצגים הנתונים האחרונים שנשמרו');return old}
+ finally{if(shown)syncMark(false)}}
+
 /* ---------- ממשק כללי ---------- */
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3400)}
 function ask(msg,yes,no){return new Promise(res=>{const m=document.createElement('div');m.className='mask';
@@ -151,24 +173,35 @@ const TITLES={home:'',shabbat:'רישום שבת / חג',pay:'תשלום וקב�
 const NAV=[['home','🏠','בית'],['shabbat','📖','שבת/חג'],['pay','🧾','תשלום'],['people','👥','מתפללים'],['more','☰','עוד']];
 function drawNav(){const root={shabbat:1,pay:1,people:1,more:1,home:1};const cur=root[TAB]?TAB:(TAB==='card'?'people':'more');
  $('nav').innerHTML=NAV.map(t=>'<button class="'+(cur===t[0]?'on':'')+'" data-tab="'+t[0]+'" onclick="go(\''+t[0]+'\',null,true)"><span>'+t[1]+'</span>'+t[2]+'</button>').join('')}
-function show(t){TAB=t;$('hero').classList.toggle('compact',t!=='home');$('ttl').textContent=TITLES[t]||'';drawNav();window.scrollTo(0,0)}
+function show(t){TAB=t;NAVSEQ++;$('hero').classList.toggle('compact',t!=='home');$('ttl').textContent=TITLES[t]||'';drawNav();window.scrollTo(0,0)}
 function go(t,arg,fromNav){if(fromNav)HIST=[];else if(TAB!==t)HIST.push(TAB);show(t);
  try{const p=(SCREENS[t]||SCREENS.home)(arg);if(p&&p.catch)p.catch(e=>$('main').innerHTML=errBox(e))}catch(e){$('main').innerHTML=errBox(e)}}
 function goBack(){const t=HIST.pop()||'home';show(t);SCREENS[t]()}
 
 async function boot(){
  $('sub').textContent=DEMO?'מצב הדגמה':'טוען…';
- try{D=await call('boot')}catch(e){toast(e.message);DEMO=true;D=await demoCall('boot',[])}
- D.members=D.members||(D.people||[]).map(p=>p.name);
+ const old=cacheGet('boot');
+ if(old){D=old;bootShow();
+  // הנתונים העדכניים נטענים ברקע ומחליפים את השמורים
+  syncMark(true);
+  call('boot').then(d=>{d.members=d.members||(d.people||[]).map(p=>p.name);const same=JSON.stringify(d)===JSON.stringify(D);D=d;cachePut('boot',d);LAST_SYNC=Date.now();bootHeader();
+   if(!same&&LIVE[TAB]&&!busyTyping())try{SCREENS[TAB]()}catch(e){}})
+   .catch(e=>toast(e.message)).finally(()=>syncMark(false));
+  return}
+ try{D=await call('boot');cachePut('boot',D)}catch(e){toast(e.message);DEMO=true;D=await demoCall('boot',[])}
+ bootShow();
+}
+function bootHeader(){D.members=D.members||(D.people||[]).map(p=>p.name);
  $('org').textContent=D.org||'בית הכנסת עדת ישורון';
- $('sub').textContent=(D.parasha?'פרשת '+D.parasha:'')+(DEMO?' · מצב הדגמה':'');
+ $('sub').textContent=(D.parasha?'פרשת '+D.parasha:'')+(DEMO?' · מצב הדגמה':'');}
+function bootShow(){bootHeader();
  go(TAB==='setup'?'setup':'home',null,true);
  if(START_SCREEN)openStart(START_SCREEN);
  document.body.dataset.ready='1';
 }
 function openStart(t){if(!SCREENS[t])return;if(t==='card'&&DEMO)return go('card',(D.members||[])[0]);go(t,null,true)}
 window.addEventListener('hashchange',()=>{try{const t=new URLSearchParams(location.hash.slice(1)).get('screen')||'';if(D&&/^[a-z]{2,12}$/.test(t))openStart(t)}catch(e){}});
-async function refresh(){try{const d=await call('boot');d.members=d.members||(d.people||[]).map(p=>p.name);D=d}catch(e){}}
+async function refresh(){try{const d=await call('boot');d.members=d.members||(d.people||[]).map(p=>p.name);D=d;cachePut('boot',d)}catch(e){}}
 const memberField=(id,ph,value)=>'<input id="'+id+'" list="mlist" autocomplete="off" placeholder="'+esc(ph||'הקלידו לחיפוש')+'" value="'+esc(value||'')+'">'+dl('mlist',D.members);
 
 const SCREENS={};
@@ -186,7 +219,7 @@ SCREENS.home=function(){
   tile('📅','אירוע חדש','evform')+tile('🏢','יומן אולם','hall')+tile('📊','דוחות','reports')+
   tile('💸','הוצאה חדשה','expense')+tile('👷','משכורות','payroll')+tile('⚙️','חיבור','setup')+'</div>'+
   '<div class="card" id="hmEv"><h3>📅 השבוע הקרוב</h3><div class="mut">טוען…</div></div>';
- call('getHomeInfo').then(x=>{if(!$('hmEv'))return;$('hmMonth').textContent=money(x.monthIncome);
+ callCached('getHomeInfo',[],x=>{if(!$('hmEv'))return;$('hmMonth').textContent=money(x.monthIncome);
   const e=x.events||[];let h='<h3>📅 השבוע הקרוב</h3>';
   if(!e.length)h+='<div class="empty">אין אירועים ב-7 הימים הקרובים</div>';
   e.slice(0,6).forEach(v=>{h+='<div class="row"><span>'+esc((v.icon||'')+' '+v.label)+(v.person?'<small>'+esc(v.person)+'</small>':'')+'</span><span class="'+(v.diff<=1?'red':'mut')+'">'+esc(v.when)+'</span></div>'});
@@ -345,8 +378,9 @@ function drawPeople(){const q=val('q').trim();const f=($('pf').querySelector('.o
  $('plist').onclick=e=>{const r=e.target.closest('.row');if(r)go('card',r.dataset.n)}}
 SCREENS.card=async function(name){
  if(!name){$('main').innerHTML='<div class="card"><label style="margin-top:0">מתפלל</label>'+memberField('cm')+'<button class="btn" onclick="go(\'card\',val(\'cm\').trim())">הצג כרטיס</button></div>';return}
- $('main').innerHTML='<div class="empty">טוען כרטיס…</div>';let c;
- try{c=await call('getMemberCard',name)}catch(e){$('main').innerHTML=errBox(e);return}
+ $('main').innerHTML='<div class="empty">טוען כרטיס…</div>';
+ try{await callCached('getMemberCard',[name],c=>drawCard(c))}catch(e){$('main').innerHTML=errBox(e)}};
+function drawCard(c){
  let h=demoNote()+'<div class="card"><div class="row" style="border:0;padding-top:0"><span><b style="font-size:19px">'+esc(c.name)+'</b><small>'+esc([c.kind,c.type==='מזדמן'?'מזדמן':'',c.seat?'כיסא '+c.seat:''].filter(Boolean).join(' · '))+'</small></span>'+(c.balance>0?'<span class="chip red">חוב '+money(c.balance)+'</span>':'<span class="chip grn">מאוזן</span>')+'</div>'+
   '<div class="stats" style="margin-top:6px"><div class="stat"><small>סה״כ חיובים</small><b>'+money(c.charges)+'</b></div><div class="stat grn"><small>שולם</small><b>'+money(c.paid)+'</b></div><div class="stat red"><small>יתרה</small><b>'+money(c.balance)+'</b></div><div class="stat"><small>תרומות / אחר</small><b>'+money(c.donations)+'</b></div></div>'+
   '<div class="row"><span>טלפון</span><span>'+(c.phone?'<a href="tel:'+esc(c.phone)+'">'+esc(c.phone)+'</a>':'—')+'</span></div><div class="row"><span>כתובת</span><span>'+esc(c.address||'—')+'</span></div>'+
@@ -357,7 +391,7 @@ SCREENS.card=async function(name){
  if(c.annual&&c.annual.length)h+='<h2>פרנסה שנתית</h2><div class="card" style="padding:4px 14px">'+c.annual.map(a=>'<div class="row"><span>'+esc(a.year)+'<small>'+esc(a.status||'')+'</small></span><span>'+money(a.paid)+' / '+money(a.pledge)+'</span></div>').join('')+'</div>';
  if(c.events&&c.events.length)h+='<h2>אירועים ואזכרות</h2><div class="card" style="padding:4px 14px">'+c.events.map(x=>'<div class="row"><span>'+esc((x.icon||'')+' '+x.label)+(x.note?'<small>'+esc(x.note)+'</small>':'')+'</span><span class="'+(x.future?'':'mut')+'">'+esc(x.date)+'</span></div>').join('')+'</div>';
  h+='<h2>תשלומים אחרונים</h2><div class="card" style="padding:4px 14px">'+((c.payments||[]).map(p=>'<div class="row"'+(p.cancelled?' style="text-decoration:line-through;color:#999"':'')+'><span>קבלה '+esc(p.no)+'<small>'+esc(p.date)+' · '+esc(p.cat)+(p.detail?' · '+esc(p.detail):'')+'</small></span><span style="display:flex;align-items:center;gap:8px"><b>'+money(p.amount)+'</b>'+(p.cancelled?'':'<button class="btn grn sm" style="margin:0;padding:6px 10px;width:auto" title="שליחה חוזרת בוואטסאפ" onclick="go(\'resend\','+Number(p.no)+')">💬 שוב</button>')+'</span></div>').join('')||'<div class="empty">אין תשלומים</div>')+'</div>';
- $('main').innerHTML=h;$('cardPay').onclick=()=>go('pay',c.name);$('cardEd').onclick=()=>go('memedit',c.name)};
+ $('main').innerHTML=h;$('cardPay').onclick=()=>go('pay',c.name);$('cardEd').onclick=()=>go('memedit',c.name)}
 /* ---------- פתיחה / עריכה של כרטיס ---------- */
 SCREENS.memedit=async function(name){let m={id:'',name:'',phone:'',address:'',birth:'',kind:'',type:'',notes:''};
  if(name){$('main').innerHTML='<div class="empty">טוען…</div>';try{m=await call('getMemberEditApp',name)}catch(e){$('main').innerHTML=errBox(e);return}}
@@ -384,7 +418,8 @@ async function saveMem(m,force){const o={id:m.id,name:normN(val('meN')),phone:va
 /* ---------- חייבים ---------- */
 let DEB=[];
 SCREENS.debtors=async function(){$('main').innerHTML='<div class="empty">טוען…</div>';
- try{DEB=await call('getDebtors')||[]}catch(e){$('main').innerHTML=errBox(e);return}
+ try{await callCached('getDebtors',[],r=>{DEB=r||[];drawDebtors()})}catch(e){$('main').innerHTML=errBox(e)}};
+function drawDebtors(){
  let tot=0;DEB.forEach(d=>tot+=Number(d.balance)||0);
  $('main').innerHTML=demoNote()+'<div class="stats"><div class="stat red"><small>סה״כ חוב פתוח</small><b>'+money(tot)+'</b></div><div class="stat"><small>חייבים</small><b>'+DEB.length+'</b></div></div>'+
   (DEB.length?'<input id="dq" placeholder="🔍 חיפוש לפי שם" oninput="drawDeb()" style="margin-top:12px"><div class="seg" id="ds"><button class="on" data-s="amount">לפי סכום</button><button data-s="days">הוותיק ביותר</button><button data-s="name">לפי שם</button></div>'+
@@ -414,7 +449,8 @@ function roundSent(){const d=RND.list[RND.i];d.last=D.today||todayISO();call('ma
 /* ---------- אירועים ---------- */
 let EV={days:30,back:0,kind:'all',list:[]};
 SCREENS.events=async function(){$('main').innerHTML='<div class="empty">טוען…</div>';
- try{EV.list=await call('getEventsView',EV.days,EV.back)||[]}catch(e){$('main').innerHTML=errBox(e);return}
+ try{await callCached('getEventsView',[EV.days,EV.back],r=>{EV.list=r||[];drawEventsView()})}catch(e){$('main').innerHTML=errBox(e)}};
+function drawEventsView(){
  $('main').innerHTML=demoNote()+'<div class="seg" id="evd" style="margin-top:0">'+[7,14,30,60].map(n=>'<button class="'+(n===EV.days?'on':'')+'" data-n="'+n+'">'+n+' ימים</button>').join('')+'</div>'+
   '<div class="seg" id="evk">'+[['all','הכל'],['yah','🕯 אזכרות'],['sim','🎉 שמחות'],['hall','🏢 אולם'],['par','📜 פרוכות']].map(k=>'<button class="'+(EV.kind===k[0]?'on':'')+'" data-k="'+k[0]+'">'+k[1]+'</button>').join('')+'</div>'+
   '<label class="check"><input type="checkbox" id="evb"'+(EV.back?' checked':'')+'> להציג גם את 30 הימים האחרונים</label><div class="btns"><button class="btn gold" onclick="go(\'evform\')">➕ אירוע או אזכרה חדשים</button><button class="btn light" onclick="go(\'evlist\')">✏️ עריכה / ביטול</button></div><div id="evl"></div>';
@@ -732,8 +768,8 @@ function cleanCode(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202
 function cleanApi(s){return String(s||'').replace(/[\s\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/g,'')}
 function saveSetup(){if(val('sApi').includes('#api=')){$('sLink').value=val('sApi');fromLink()}const api=cleanApi(val('sApi')),code=cleanCode(val('sCode'));
  if(!/^https:\/\/script\.google\.com\/.+\/exec$/.test(api))return info('הכתובת צריכה להתחיל ב-https://script.google.com ולהסתיים ב־/exec');if(!code)return info('חסר קוד גישה');
- CFG={api,code};localStorage.setItem('ey_api',api);localStorage.setItem('ey_code',code);DEMO=false;FORCE_DEMO=false;TAB='home';boot()}
-function clearSetup(){localStorage.removeItem('ey_api');localStorage.removeItem('ey_code');CFG={api:'',code:''};DEMO=true;TAB='home';boot()}
+ cacheClear();CFG={api,code};localStorage.setItem('ey_api',api);localStorage.setItem('ey_code',code);DEMO=false;FORCE_DEMO=false;TAB='home';boot()}
+function clearSetup(){cacheClear();localStorage.removeItem('ey_api');localStorage.removeItem('ey_code');CFG={api:'',code:''};DEMO=true;TAB='home';boot()}
 
 /* ---------- נתוני הדגמה (רק כשאין חיבור לגיליון) ---------- */
 function demoCall(fn,a){const t=todayISO(),y=Number(t.slice(0,4)),mo=Number(t.slice(5,7)),dd=Number(t.slice(8,10));const addDays=(iso,n)=>{const p=iso.split('-');const d=new Date(+p[0],+p[1]-1,+p[2]+n);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
