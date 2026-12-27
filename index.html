@@ -216,7 +216,14 @@ SCREENS.shabbat=function(k){SHN=0;if(k)SHK=k;const hol=SHK==='hol';
   dl('mlist',D.members)+dl('tlist',D.types||SH_TYPES)+'<div id="shr">'+[...SH_TYPES,'',''].map((t,i)=>shRow(i,t)).join('')+'</div>'+
   '<button class="btn light" onclick="addShRow()">➕ שורה נוספת</button><div id="shsum" class="mut" style="margin-top:10px;text-align:center"></div>'+
   '<button class="btn gold" id="shGo" onclick="saveShabbat()">💾 שמור את כל העליות</button><div id="res"></div>';
- $('shr').addEventListener('change',e=>{const t=e.target;if(t&&/^sm\d+$/.test(t.id))nameCheck(t.id)})};
+ $('shr').addEventListener('change',e=>{const t=e.target;if(t&&/^sm\d+$/.test(t.id))nameCheck(t.id)});
+ if(!hol)autoParasha('st','sp')};
+// פרשה לפי התאריך שנבחר (לא דורס פרשה שהוקלדה ידנית)
+const PAR_AUTO={};
+function autoParasha(dId,pId){const run=async()=>{const d=val(dId);if(!d||!$(pId))return;let p='';try{p=await call('parashaFor',d)}catch(e){return}
+  if(typeof p!=='string'||!p||!$(pId)||val(dId)!==d)return;const cur=val(pId).trim();
+  if(cur===''||cur===PAR_AUTO[pId]||cur===String(D.parasha||'')){$(pId).value=p;PAR_AUTO[pId]=p}};
+ if($(dId)){$(dId).addEventListener('change',run);run()}}
 function addShRow(){const d=document.createElement('div');d.innerHTML=shRow(SHN,'');$('shr').appendChild(d.firstChild)}
 function shRows(){const out=[];for(let i=0;i<SHN;i++){if(!$('sm'+i))continue;const n=val('sm'+i).trim(),a=parseFloat(val('sa'+i))||0,note=val('sn'+i).trim();if(n||a>0)out.push({i,type:val('sy'+i).trim(),name:n,amount:a,note})}return out}
 function shSum(){let s=0,c=0;shRows().forEach(r=>{if(r.amount>0){s+=r.amount;c++}});$('shsum').textContent=c?('סה״כ '+c+' עליות · '+money(s)):''}
@@ -301,7 +308,7 @@ SCREENS.aliyah=function(){AL_FORCE=false;
   '<div class="two"><div><label>סכום (₪)</label><input id="aa" type="number" inputmode="decimal" min="0" step="any"></div><div><label>תאריך</label><input id="at" type="date" value="'+esc(D.today||todayISO())+'"></div></div>'+
   '<label>הערות</label><input id="an" placeholder="לא חובה">'+
   '<div id="aphw" style="display:none"><label>טלפון (חובה למתפלל חדש)</label><input id="aph" type="tel" inputmode="tel"></div>'+
-  '<button class="btn gold" id="alGo" onclick="sendAl()">💾 שמור</button><div id="res"></div></div>';watchName('am','aph')};
+  '<button class="btn gold" id="alGo" onclick="sendAl()">💾 שמור</button><div id="res"></div></div>';watchName('am','aph');autoParasha('at','ad')};
 async function sendAl(force,pick){
  const o={member:(pick||val('am')).trim(),type:val('aty'),detail:val('ad'),amount:val('aa'),date:val('at'),phone:val('aph').trim(),forceNew:!!force||AL_FORCE};
  const note=val('an').trim();
