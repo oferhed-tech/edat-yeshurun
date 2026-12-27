@@ -50,8 +50,11 @@ const API = 'https://script.google.com/macros/s/FAKE/exec';
   // שינוי חיבור מוחק את הזיכרון
   await p.evaluate(() => { cacheClear(); });
   const cleared = await p.evaluate(() => localStorage.getItem('ey_cache_v1') === null);
-  console.log(JSON.stringify({ tReady, first, syncing, after, syncAfter, tCard, cardOld, stillMore, cleared, errs }));
+  // מסך ההגדרות מציג גם את כרטיס המצב המהיר (שדה מפתח, מייל, סיסמה) בלי שגיאה
+  await p.evaluate(() => go('setup', null, true)); await p.waitForTimeout(300);
+  const fbCard = await p.evaluate(() => !!document.getElementById('fbKey') && !!document.getElementById('fbPw') && !!document.getElementById('sApi'));
+  console.log(JSON.stringify({ tReady, first, syncing, after, syncAfter, tCard, cardOld, stillMore, cleared, fbCard, errs }));
   await b.close();
-  const ok = tReady < 2500 && /100/.test(first) && syncing && /200/.test(after) && !syncAfter && tCard < 1500 && stillMore && cleared && !errs.length;
+  const ok = tReady < 2500 && /100/.test(first) && syncing && /200/.test(after) && !syncAfter && tCard < 1500 && stillMore && cleared && fbCard && !errs.length;
   console.log(ok ? 'CACHE_TEST_PASS' : 'CACHE_TEST_FAIL'); process.exit(ok ? 0 : 1);
 })();
