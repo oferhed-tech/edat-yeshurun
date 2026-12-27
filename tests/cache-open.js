@@ -36,6 +36,8 @@ const API = 'https://script.google.com/macros/s/FAKE/exec';
   const syncing = await p.evaluate(() => document.body.classList.contains('syncing'));
   await p.waitForTimeout(4800);
   const after = await p.textContent('.stat.red b');
+  // אחרי שהנתונים התחלפו, מסך הבית מבקש שוב את אירועי השבוע – מחכים גם לזה
+  await p.waitForTimeout(4500);
   const syncAfter = await p.evaluate(() => document.body.classList.contains('syncing'));
   // כרטיס מהזיכרון
   delay = 3000; ver = 3;
