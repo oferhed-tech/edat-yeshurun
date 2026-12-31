@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-31a';
+const APP_BUILD='2027-01-01a';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -223,9 +223,13 @@ async function callCached(fn,args,draw){args=args||[];const k=fn+'|'+JSON.string
 /* ---------- ממשק כללי ---------- */
 function toast(t){const e=$('toast');e.textContent=t;e.style.display='block';clearTimeout(toast.t);toast.t=setTimeout(()=>e.style.display='none',3400)}
 function ask(msg,yes,no){return new Promise(res=>{const m=document.createElement('div');m.className='mask';
- m.innerHTML='<div class="sheet"><p>'+esc(msg)+'</p><div class="btns"><button class="btn" id="mYes">'+esc(yes||'אישור')+'</button>'+(no===null?'':'<button class="btn light" id="mNo">'+esc(no||'ביטול')+'</button>')+'</div></div>';
+ m.innerHTML='<div class="sheet"><p style="white-space:pre-line">'+esc(msg)+'</p><div class="btns"><button class="btn" id="mYes">'+esc(yes||'אישור')+'</button>'+(no===null?'':'<button class="btn light" id="mNo">'+esc(no||'ביטול')+'</button>')+'</div></div>';
  document.body.appendChild(m);const done=v=>{m.remove();res(v)};m.querySelector('#mYes').onclick=()=>done(true);const n=m.querySelector('#mNo');if(n)n.onclick=()=>done(false);m.onclick=e=>{if(e.target===m)done(false)}})}
 const info=msg=>ask(msg,'הבנתי',null);
+// חלון עם כמה כפתורים: מחזיר את מספר הכפתור שנלחץ, או 1- (לחיצה מחוץ לחלון)
+function choose(msg,btns){return new Promise(res=>{const m=document.createElement('div');m.className='mask';
+ m.innerHTML='<div class="sheet"><p style="white-space:pre-line">'+esc(msg)+'</p><div class="btns">'+btns.map((b,i)=>'<button class="btn'+(i?' light':'')+'" data-c="'+i+'">'+esc(b)+'</button>').join('')+'</div></div>';
+ document.body.appendChild(m);const done=v=>{m.remove();res(v)};m.querySelectorAll('[data-c]').forEach(b=>b.onclick=()=>done(Number(b.dataset.c)));m.onclick=e=>{if(e.target===m)done(-1)}})}
 function busy(b,on,txt){if(!b)return;if(on){b.dataset.t=b.innerHTML;b.disabled=true;b.innerHTML=txt||'שומר…'}else{b.disabled=false;if(b.dataset.t)b.innerHTML=b.dataset.t}}
 const errBox=e=>'<div class="err">'+esc(e&&e.message?e.message:e)+'</div>';
 const demoNote=()=>DEMO?'<div class="demo">מצב הדגמה – הנתונים לדוגמה ושום דבר לא נשמר. לחיבור לגיליון: ⚙️ הגדרות.</div>':'';
@@ -324,7 +328,7 @@ function shRows(){const out=[];for(let i=0;i<SHN;i++){if(!$('sm'+i))continue;con
 function shSum(){let s=0,c=0;shRows().forEach(r=>{if(r.amount>0){s+=r.amount;c++}});$('shsum').textContent=c?('סה״כ '+c+' עליות · '+money(s)):''}
 async function saveShabbat(){const rows=shRows();if(!rows.length)return info('לא מולאו עליות');
  for(let i=0;i<SHN;i++){const e=$('sr'+i);if(e)e.style.borderColor=''}
- const bad=rows.filter(r=>!r.name||!(r.amount>0));if(bad.length){bad.forEach(r=>$('sr'+r.i).style.borderColor='#c00');return info('בכל שורה צריך מתפלל וסכום (השורות החסרות סומנו באדום).')}
+ const bad=rows.filter(r=>!r.name||!(r.amount>0)||!r.type);if(bad.length){bad.forEach(r=>$('sr'+r.i).style.borderColor='#c00');return info('בכל שורה צריך סוג עלייה, מתפלל וסכום (השורות החסרות סומנו באדום).')}
  if(!val('sp').trim()&&!(await ask(SHK==='hol'?'לא נבחר חג / מועד. לשמור בכל זאת?':'לא הוקלדה פרשה / מועד. לשמור בכל זאת?','לשמור','חזרה')))return;
  const newCards=[];
  for(const r of rows){if(findMember(r.name)){r.name=findMember(r.name);continue}
@@ -333,14 +337,17 @@ async function saveShabbat(){const rows=shRows();if(!rows.length)return info('ל
   if(p.created)newCards.push(p.name);rows.filter(x=>x.name===r.name).forEach(x=>{x.name=p.name;$('sm'+x.i).value=p.name})}
  rows.forEach(r=>{if(NP_CREATED.has(r.name)&&!newCards.includes(r.name))newCards.push(r.name)});
  const b=$('shGo');busy(b,true);
- try{const r=await call('saveShabbat',val('st'),val('sp').trim(),rows.map(r=>({type:r.type,name:r.name,amount:r.amount,note:r.note})));
+ try{const pl=rows.map(r=>({type:r.type,name:r.name,amount:r.amount,note:r.note}));let r=await call('saveShabbat',val('st'),val('sp').trim(),pl);
+  if(r&&r.duplicates&&r.duplicates.length&&!r.saved){busy(b,false);
+   if(!(await ask('העליות האלה כבר רשומות באותו תאריך:\n'+r.duplicates.map(d=>'• '+d.name+' – '+d.type+' – '+money(d.amount)).join('\n')+'\n\nלשמור בכל זאת?','לשמור בכל זאת','חזרה')))return;
+   busy(b,true);r=await call('saveShabbat',val('st'),val('sp').trim(),pl,{allowDup:true})}
   let h='<div class="ok">✔ נשמרו '+esc(r.saved)+' עליות'+(DEMO?' (הדגמה)':'')+(newCards.length?'<br>נפתחו כרטיסים חדשים: '+esc(newCards.join(', ')):'')+'</div>';
   if(r.unknown&&r.unknown.length)h+='<div class="err">שמות שאין להם כרטיס (נשמרו בלי מזהה): '+esc(r.unknown.join(', '))+'</div>';
   $('res').innerHTML=h+'<button class="btn light" onclick="go(\'home\',null,true)">חזרה לבית</button>';newCards.forEach(n=>NP_CREATED.delete(n));if(!DEMO){rows.forEach(r=>{const e=$('sr'+r.i);if(e)e.remove()});refresh()}
  }catch(e){$('res').innerHTML=errBox(e)}busy(b,false)}
 /* ---------- תשלום וקבלה ---------- */
 let ITEMS=[],PAY={};
-SCREENS.pay=function(pre){ITEMS=[];PAY={over:false,dup:false,don:null};
+SCREENS.pay=function(pre){ITEMS=[];PAY={over:false,dup:false,don:null,ok:false};
  $('main').innerHTML=demoNote()+'<div class="cols"><div class="card"><label style="margin-top:0">מתפלל</label>'+memberField('pm','הקלידו לחיפוש',pre)+
   '<div id="items"></div></div><div class="card"><label style="margin-top:0">עבור</label><select id="pc" onchange="tgYear()">'+opts(D.cats)+'</select>'+
   '<div id="yrw" style="display:none"><label>שנת פרנסה</label><input id="py" value="'+esc(D.year||'')+'"></div>'+
@@ -389,9 +396,20 @@ async function sendPay(pick,ext){
  else if(PAY.don){o.parts=[{cat:PAY.don.cat,year:o.year,amount:PAY.don.due,items:CH,detail:o.detail},{cat:'תרומה',year:'',amount:PAY.don.ex,items:[],detail:'תרומה (עודף בתשלום)'}];PAY.don=null}
  else if(CH.length&&!o.allowOver&&!o.allowDup){
   if(amt>cs+0.009){const ex=r2(amt-cs);if(await ask('הסכום ('+money(amt)+') גבוה ב-'+money(ex)+' מהפריטים שסומנו ('+money(cs)+').','לרשום את העודף כתרומה','להשאיר כיתרה לזכות'))o.parts=[{cat:o.cat,year:o.year,amount:cs,items:CH,detail:o.detail},{cat:'תרומה',year:'',amount:ex,items:[],detail:'תרומה (עודף בתשלום)'}];else{PAY.over=true;o.allowOver=true}}
-  else if(amt<cs-0.009){const sh=r2(cs-amt);if(!(await ask('הסכום ('+money(amt)+') נמוך ב-'+money(sh)+' מהפריטים שסומנו ('+money(cs)+').\nהחיוב האחרון שסומן יישאר פתוח חלקית.','להפיק קבלה','לחזור ולתקן')))return}}
+  else if(amt<cs-0.009){const sh=r2(cs-amt);const c=await choose('הסכום שהוקלד: '+money(amt)+'\nסך הפריטים שסומנו: '+money(cs)+'\n\nהאם התכוונת ל-'+money(cs)+'?\n(אם זה תשלום חלקי, יישארו פתוחים '+money(sh)+' על החיוב האחרון שסומן.)',['כן, לתקן ל-'+money(cs),'לא, זה תשלום חלקי של '+money(amt),'חזרה']);
+   if(c===0){$('pa').value=cs;return info('הסכום תוקן ל-'+money(cs)+'. בדקו ולחצו שוב "שמור והפק קבלה".')}if(c!==1)return}}
+ // 6. בדיקה חיה: החיובים שסומנו עדיין פתוחים בגיליון עצמו (אולי שולמו בינתיים במחשב אחר)
+ if(CH.length&&!o.external&&!DEMO){let fresh=null;try{fresh=await engineCall('getMemberCharges',[o.member])||[]}catch(e){fresh=null}
+  if(fresh){const left=fresh.map(x=>String(x.label)+'|'+r2(x.amount));const gone=CH.filter(x=>{const k=String(x.label)+'|'+r2(x.amount);const i=left.indexOf(k);if(i<0)return true;left.splice(i,1);return false});
+   if(gone.length){await info('החיוב הזה כבר לא פתוח בגיליון – כנראה שולם בינתיים (אולי במחשב השני):\n'+gone.map(x=>'• '+x.label+' – '+money(x.amount)).join('\n')+'\n\nרשימת החיובים רועננה. בדקו ונסו שוב.');await loadItems();return}}}
+ // 2. סיכום לפני כל קבלה
+ if(!PAY.ok){const parts=o.parts||[{cat:o.cat,amount:amt,items:CH}];
+  const lines=['מתפלל: '+o.member+(o.external?' (משלם חיצוני)':''),'סכום: '+money(amt),'אמצעי תשלום: '+(o.method||'—'),'תאריך: '+(o.date?o.date.split('-').reverse().join('/'):'היום')];
+  parts.forEach(pt=>{lines.push('עבור '+pt.cat+(pt.year?' '+pt.year:'')+': '+money(pt.amount));(pt.items||[]).forEach(x=>lines.push('   • '+x.label+' – '+money(x.amount)))});
+  if(o.detail)lines.push('פירוט: '+o.detail);
+  if(!(await ask('לפני הפקת הקבלה – בדקו שהכול נכון:\n\n'+lines.join('\n'),'✔ אשר והפק קבלה','חזרה לתיקון')))return;PAY.ok=true}
  const b=$('payGo');busy(b,true,'מפיק קבלה… (כמה שניות)');let r;
- try{r=await call('payment',o)}catch(e){busy(b,false);$('res').innerHTML=errBox(e);return}busy(b,false);
+ try{r=await call('payment',o)}catch(e){busy(b,false);PAY.ok=false;$('res').innerHTML=errBox(e);return}busy(b,false);
  if(r.status==='overpay'){const ex=r2(r.amount-r.due);
   if(!o.parts&&await ask('הסכום ('+money(r.amount)+') גבוה ב-'+money(ex)+' מהחוב הפתוח ב"'+r.cat+'" ('+money(r.due)+').','לרשום את העודף כתרומה','אפשרויות נוספות')){PAY.don={cat:r.cat,due:r.due,ex};return sendPay(pick,ext)}
   if(await ask('להשאיר את העודף כיתרה לזכות המתפלל?','כן, להשאיר','לא להפיק קבלה')){PAY.over=true;return sendPay(pick,ext)}return}
@@ -408,7 +426,7 @@ async function sendPay(pick,ext){
 async function printRcpt(no){try{const h=await call('getReceiptPrintHtml',no);let w=$('prt');if(!w){w=document.createElement('div');w.id='prt';document.body.appendChild(w)}w.innerHTML=h;setTimeout(()=>window.print(),600)}catch(e){toast('שגיאה בהכנת ההדפסה: '+e.message)}}
 /* ---------- עלייה בודדת ---------- */
 let AL_FORCE=false;
-SCREENS.aliyah=function(){AL_FORCE=false;
+SCREENS.aliyah=function(){AL_FORCE=false;AL_DUP=false;
  $('main').innerHTML=demoNote()+'<div class="card"><label style="margin-top:0">מתפלל (או שם חדש)</label>'+memberField('am')+
   '<label>סוג עלייה / מצווה</label><select id="aty">'+opts(D.types||SH_TYPES)+'</select>'+
   '<label>פרשה / מועד</label><input id="ad" value="'+esc(D.parasha||'')+'">'+
@@ -416,11 +434,12 @@ SCREENS.aliyah=function(){AL_FORCE=false;
   '<label>הערות</label><input id="an" placeholder="לא חובה">'+
   '<div id="aphw" style="display:none"><label>טלפון (חובה למתפלל חדש)</label><input id="aph" type="tel" inputmode="tel"></div>'+
   '<button class="btn gold" id="alGo" onclick="sendAl()">💾 שמור</button><div id="res"></div></div>';watchName('am','aph');autoParasha('at','ad')};
-let AL_NEW='';
+let AL_NEW='',AL_DUP=false;
 async function sendAl(force,pick){
  const o={member:(pick||val('am')).trim(),type:val('aty'),detail:val('ad'),amount:val('aa'),date:val('at'),phone:val('aph').trim(),forceNew:!!force||AL_FORCE};
  const note=val('an').trim();
- if(!o.member)return info('בחרו מתפלל');if(!(parseFloat(o.amount)>0))return info('הקלידו סכום');
+ if(!o.member)return info('בחרו מתפלל');if(!o.type)return info('בחרו סוג עלייה / מצווה');if(!(parseFloat(o.amount)>0))return info('הקלידו סכום');
+ if(AL_DUP)o.allowDup=true;
  // שם שלא ברשימה: אותו חלון כרטיס חדש (טלפון חובה) כמו בשאר המסכים
  if(!pick&&!o.forceNew&&!findMember(o.member)){let p;try{p=await ensurePerson(o.member,o.phone)}catch(e){$('res').innerHTML=errBox(e);return}
   if(!p){$('am').style.borderColor='#c00';return info('השם "'+o.member+'" לא ברשימה. בחרו שם קיים או פתחו לו כרטיס, ואז שמרו שוב.')}
@@ -436,6 +455,7 @@ async function sendAl(force,pick){
  const box=$('res');box.innerHTML='';
  if(r.status==='ok'){AL_LAST={member:r.name||o.member,type:o.type,detail:o.detail,date:o.date,amount:parseFloat(o.amount)};if(r.created&&!D.members.includes(r.name))D.members.push(r.name);
   box.innerHTML='<div class="ok">✔ נשמר'+(DEMO?' (הדגמה)':'')+'. יתרה נוכחית של '+esc(r.name)+': '+money(r.balance)+(r.created||AL_NEW===r.name?'<br>נפתח כרטיס חדש (מזדמן).':'')+(r.promoted?'<br>המתפלל הפך לקבוע – כדאי להשלים פרטים.':'')+(note?'<br>את ההערה למתפלל חדש אפשר להוסיף בגיליון.':'')+'</div>'+alBtn()+'<button class="btn light" onclick="go(\'aliyah\')">רישום נוסף</button>';if(!DEMO)refresh()}
+ else if(r.status==='duplicate'){if(await ask((r.msg||'העלייה הזאת כבר רשומה למתפלל באותו תאריך.')+'\nלשמור בכל זאת?','לשמור בכל זאת','ביטול')){AL_DUP=true;return sendAl(force,pick)}box.innerHTML='<div class="err">לא נשמר – העלייה כבר רשומה.</div>'}
  else if(r.status==='needPhone'){$('aphw').style.display='block';box.innerHTML='<div class="err">"'+esc(r.typed)+'" לא נמצא. להוספת מתפלל חדש הקלידו טלפון ולחצו שמור שוב.</div>'}
  else if(r.status==='similar'){box.innerHTML='<div class="err">לא נמצא "'+esc(r.typed)+'". אולי התכוונתם ל:</div>';
   (r.candidates||[]).forEach(c=>{const bt=document.createElement('button');bt.className='btn grn sm';bt.textContent='כן – '+c.name+' ('+c.reason+')';bt.onclick=()=>{$('am').value=c.name;sendAl(false,c.name)};box.appendChild(bt)});
@@ -721,6 +741,10 @@ function evK(){evFree();const k=val('ek'),y=k==='yah',pr=evPrice(k),pe=$('epr');
 async function sendEv(){const k=val('ek');
  const o0={kind:k==='yah'?'yah':'hall',type:k==='yah'?'':k,date:val('ed'),person:val('ep').trim(),deceased:val('ey').trim(),inHall:$('eh').checked,start:val('es'),end:val('ee'),price:val('epr'),phone:val('eph').trim(),notes:val('en').trim(),isYahDate:$('edx').checked};const o=o0;
  if(!o.date)return info('חסר תאריך');if(!o.person)return info('חסר שם מתפלל / מזמין');if(o.kind==='yah'&&!o.deceased)return info('חסר שם הנפטר');
+ if(o.kind==='hall'&&o.inHall&&!(parseFloat(o.price)>0))return info('חסר מחיר לאירוע באולם. אם האירוע בחינם – רשמו 0 בהערות ובטלו את הסימון "האירוע באולם".');
+ if(o.phone&&!phoneOk(o.phone))return info('מספר הטלפון לא תקין – צריך 10 ספרות (למשל 0501234567)');
+ if(o.kind==='hall'&&!DEMO){try{const d=o.date,same=(await call('getHallMonth',Number(d.slice(0,4)),Number(d.slice(5,7)))||[]).filter(x=>Number(x.day)===Number(d.slice(8,10))&&normN(x.person||'')===normN(o.person)&&String(x.type||'').trim()===String(o.type).trim());
+  if(same.length&&!(await ask('כבר רשום ל'+o.person+' אירוע "'+o.type+'" בתאריך הזה.\nלרשום שוב?','לרשום בכל זאת','ביטול')))return}catch(e){}}
  // מתפלל שלא ברשימה: חלון לבחירת שם דומה או לפתיחת כרטיס עם טלפון (חובה)
  let created=false;
  if(!findMember(o.person)){let r;try{r=await ensurePerson(o.person,o.phone)}catch(e){$('res').innerHTML=errBox(e);return}if(!r)return;

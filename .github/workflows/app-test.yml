@@ -25,6 +25,8 @@ jobs:
         run: node tests/event-form.js . shots
       - name: Instant open from saved data (mock engine)
         run: node tests/cache-open.js .
+      - name: Payment and entry guards 1-6 (mock engine)
+        run: node tests/guards.js .
       - uses: actions/upload-artifact@v4
         if: always()
         with:
