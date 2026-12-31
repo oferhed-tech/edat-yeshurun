@@ -30,7 +30,8 @@ const fs = require('fs');
   await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
   await p.fill('#pm', 'כהן אברהם'); await p.dispatchEvent('#pm', 'change'); await p.waitForTimeout(500);
   await p.check('#ck0'); await p.check('#ck1'); await shot('pay-items');
-  await p.click('#payGo'); await p.waitForTimeout(700); await shot('pay-done');
+  await p.click('#payGo'); await p.waitForSelector('.mask #mYes'); await shot('pay-summary');
+  await p.click('.mask #mYes'); await p.waitForTimeout(700); await shot('pay-done');
   await p.evaluate(() => openStart('shabbat')); await p.waitForTimeout(300);
   await p.fill('#sm0', 'כהן אברהם'); await p.fill('#sa0', '180'); await p.fill('#sn0', 'לזכות המשפחה');
   await p.fill('#sm1', 'לוי יצחק'); await p.fill('#sa1', '52');
@@ -64,7 +65,7 @@ const fs = require('fs');
     await p.click('#alGo'); await p.waitForTimeout(600); await shot('aliyah-done' + (note ? '-note' : ''));
     await p.click('#res .btn.gold'); await p.waitForTimeout(700); await shot('aliyah-receipt' + (note ? '-note' : ''));
     if (await p.inputValue('#pm') !== 'כהן אברהם' || !(await p.isChecked('#ck0')) || await p.isChecked('#ck1') || await p.inputValue('#pa') !== '52') errs.push('aliyah: receipt screen not prefilled');
-    await p.click('#payGo'); await p.waitForTimeout(700);
+    await p.click('#payGo'); await p.waitForSelector('.mask #mYes'); await p.click('.mask #mYes'); await p.waitForTimeout(700);
     if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('קבלה מס')) errs.push('aliyah: receipt not produced');
   }
   // התאמת החיוב: לפי סוג, סכום ותאריך. בלי התאמה ברורה לא מסומן כלום
@@ -81,7 +82,7 @@ const fs = require('fs');
   await p.evaluate(() => openStart('pay')); await p.waitForTimeout(300);
   await p.fill('#pm', 'ראובן חדשני'); await p.dispatchEvent('#pm', 'change'); await p.waitForSelector('#npEx'); await shot('pay-newperson');
   await p.fill('#npP', '0531112233'); await p.click('#npOk'); await p.waitForTimeout(700);
-  await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForTimeout(900); await shot('pay-newperson-done');
+  await p.fill('#pa', '100'); await p.click('#payGo'); await p.waitForSelector('.mask #mYes'); await p.click('.mask #mYes'); await p.waitForTimeout(900); await shot('pay-newperson-done');
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('ראובן חדשני')) errs.push('pay: new card not reported');
   await p.evaluate(() => openStart('evform')); await p.waitForTimeout(300);
   await p.fill('#ep', 'ישראלי יעקב'); await p.fill('#epr', '800'); await p.click('#evGo'); await p.waitForTimeout(600); await shot('evform-done');
