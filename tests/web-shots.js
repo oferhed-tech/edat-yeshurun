@@ -57,6 +57,21 @@ const fs = require('fs');
   if (await p.$('#npOk')) { await p.fill('#npP', '0551112233'); await p.click('#npOk'); await p.waitForTimeout(700); }
   if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('נשמר')) errs.push('aliyah: not saved after new card');
   await shot('aliyah-newperson-done');
+  // עלייה בודדת ואז קבלה: החיוב של העלייה מסומן והסכום מלא, גם בלי הערה וגם עם הערה
+  for (const note of ['', 'לזכות המשפחה']) {
+    await p.evaluate(() => openStart('aliyah')); await p.waitForTimeout(300);
+    await p.fill('#am', 'כהן אברהם'); await p.selectOption('#aty', 'לוי'); await p.fill('#aa', '52'); await p.fill('#an', note);
+    await p.click('#alGo'); await p.waitForTimeout(600); await shot('aliyah-done' + (note ? '-note' : ''));
+    await p.click('#res .btn.gold'); await p.waitForTimeout(700); await shot('aliyah-receipt' + (note ? '-note' : ''));
+    if (await p.inputValue('#pm') !== 'כהן אברהם' || !(await p.isChecked('#ck0')) || await p.isChecked('#ck1') || await p.inputValue('#pa') !== '52') errs.push('aliyah: receipt screen not prefilled');
+    await p.click('#payGo'); await p.waitForTimeout(700);
+    if (!(await p.evaluate(() => (document.querySelector('#res .ok') || {}).textContent || '')).includes('קבלה מס')) errs.push('aliyah: receipt not produced');
+  }
+  // התאמת החיוב: לפי סוג, סכום ותאריך. בלי התאמה ברורה לא מסומן כלום
+  const m = await p.evaluate(() => { const al = { type: 'כהן יום חול בוקר', detail: 'שמות', date: '2026-12-28', amount: 50 };
+    const t = L => { ITEMS = L.map(l => ({ label: l, amount: 50 })); return findAl(al); };
+    return [t(['כהן יום חול בוקר ויחי (21/12)', 'כהן יום חול בוקר שמות (28/12)']), t(['כהן יום חול בוקר ויחי (21/12)']), t(['לוי שמות (28/12)']), t([])].join(); });
+  if (m !== '1,-1,-1,-1') errs.push('aliyah: charge matching ' + m);
   // עריכה וביטול אירוע
   await p.evaluate(() => openStart('evlist')); await p.waitForTimeout(500); await shot('evlist');
   await p.evaluate(() => go('evedit', 0)); await p.waitForTimeout(300); await p.fill('#xpr', '900'); await shot('evedit');

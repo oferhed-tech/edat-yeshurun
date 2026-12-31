@@ -110,7 +110,7 @@ const dl=(id,a)=>'<datalist id="'+id+'">'+(a||[]).map(x=>'<option value="'+esc(x
 const todayISO=()=>{const d=new Date();return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)};
 
 /* ---------- עדכון גרסה ונתונים ---------- */
-const APP_BUILD='2026-12-27i';
+const APP_BUILD='2026-12-31a';
 let LAST_SYNC=Date.now();
 async function checkAppUpdate(){if(location.protocol==='file:')return;try{const t=await (await fetch(location.pathname+'?v='+Date.now(),{cache:'no-store'})).text();const m=t.match(/APP_BUILD='([^']+)'/);
  if(m&&m[1]!==APP_BUILD&&!$('updBar')){const b=document.createElement('div');b.id='updBar';b.className='toast';b.style.display='block';b.style.cursor='pointer';b.textContent='🔄 יש גרסה חדשה של האפליקציה – לחצו כאן לעדכון';b.onclick=()=>location.replace(location.pathname+'?v='+Date.now());document.body.appendChild(b)}}catch(e){}}
@@ -348,7 +348,18 @@ SCREENS.pay=function(pre){ITEMS=[];PAY={over:false,dup:false,don:null};
   '<div class="two"><div><label>סכום (₪)</label><input id="pa" type="number" inputmode="decimal" min="0" step="any"></div><div><label>אמצעי תשלום</label><select id="pp">'+opts(D.methods)+'</select></div></div>'+
   '<div class="two"><div><label>תאריך</label><input id="pt" type="date" value="'+esc(D.today||todayISO())+'"></div><div><label>טלפון (למי שלא ברשימה)</label><input id="ph" type="tel" inputmode="tel"></div></div>'+
   '<button class="btn gold" id="payGo" onclick="sendPay()">🧾 שמור והפק קבלה</button><div id="res"></div></div></div>';
- watchName('pm','ph','משלם חיצוני – בלי כרטיס (לא נכנס לחוב של מתפלל)',loadItems);if(pre)loadItems()};
+ watchName('pm','ph','משלם חיצוני – בלי כרטיס (לא נכנס לחוב של מתפלל)',loadItems);const al=PAY_AL;PAY_AL=null;if(pre)loadItems().then(()=>{if(al&&al.member===pre&&val('pm')===pre)pickAl(al)})};
+// קבלה מיד אחרי עלייה בודדת: מסמן את החיוב של אותה עלייה וממלא את הסכום. אם אין התאמה ברורה – לא מסמן כלום ומבקש לבחור
+let AL_LAST=null,PAY_AL=null;
+function alReceipt(){if(!AL_LAST)return;PAY_AL=AL_LAST;go('pay',AL_LAST.member)}
+const alBtn=()=>'<button class="btn gold" onclick="alReceipt()">🧾 הפק קבלה</button>';
+function findAl(al){const dm=String(al.date).split('-');const amt=r2(al.amount);
+ let c=ITEMS.map((it,i)=>({i,l:String(it.label||''),a:r2(it.amount)})).filter(x=>x.a===amt&&x.l.startsWith(al.type));
+ c=c.filter(x=>{const m=x.l.match(/(\d{1,2})\/(\d{1,2})/);return !m||(+m[1]===+dm[2]&&+m[2]===+dm[1])});
+ if(c.length>1&&al.detail){const d=c.filter(x=>x.l.includes(al.detail));if(d.length)c=d}
+ return c.length&&c.every(x=>x.l===c[0].l)?c[0].i:-1}
+function pickAl(al){const i=findAl(al);if(i>=0&&$('ck'+i)){$('ck'+i).checked=true;sumItems();return}
+ if($('items'))$('items').insertAdjacentHTML('beforeend','<div class="err">לא זיהיתי בוודאות את העלייה שנרשמה עכשיו ('+esc(al.type)+', '+money(al.amount)+'). סמנו אותה ברשימה לפני הפקת הקבלה.</div>')}
 function tgYear(){$('yrw').style.display=val('pc')==='פרנסה שנתית'?'block':'none'}
 async function loadItems(){const n=val('pm').trim();ITEMS=[];if(!n){$('items').innerHTML='';return}
  $('items').innerHTML='<div class="mut" style="margin-top:8px">טוען חיובים פתוחים…</div>';
@@ -419,12 +430,12 @@ async function sendAl(force,pick){
  const b=$('alGo');
  // מתפלל קיים עם הערה: נשמר דרך רישום השבת, שיודע לשמור הערות
  if(note&&!o.forceNew&&(D.members||[]).includes(o.member)){busy(b,true);
-  try{await call('saveShabbat',o.date,o.detail,[{type:o.type,name:o.member,amount:o.amount,note}]);$('res').innerHTML='<div class="ok">✔ העלייה נשמרה עם ההערה'+(DEMO?' (הדגמה)':'')+'</div><button class="btn light" onclick="go(\'aliyah\')">רישום נוסף</button>';if(!DEMO)refresh()}
+  try{await call('saveShabbat',o.date,o.detail,[{type:o.type,name:o.member,amount:o.amount,note}]);AL_LAST={member:o.member,type:o.type,detail:o.detail,date:o.date,amount:parseFloat(o.amount)};$('res').innerHTML='<div class="ok">✔ העלייה נשמרה עם ההערה'+(DEMO?' (הדגמה)':'')+'</div>'+alBtn()+'<button class="btn light" onclick="go(\'aliyah\')">רישום נוסף</button>';if(!DEMO)refresh()}
   catch(e){$('res').innerHTML=errBox(e)}busy(b,false);return}
  busy(b,true);let r;try{r=await call('addAliyah',o)}catch(e){busy(b,false);$('res').innerHTML=errBox(e);return}busy(b,false);
  const box=$('res');box.innerHTML='';
- if(r.status==='ok'){if(r.created&&!D.members.includes(r.name))D.members.push(r.name);
-  box.innerHTML='<div class="ok">✔ נשמר'+(DEMO?' (הדגמה)':'')+'. יתרה נוכחית של '+esc(r.name)+': '+money(r.balance)+(r.created||AL_NEW===r.name?'<br>נפתח כרטיס חדש (מזדמן).':'')+(r.promoted?'<br>המתפלל הפך לקבוע – כדאי להשלים פרטים.':'')+(note?'<br>את ההערה למתפלל חדש אפשר להוסיף בגיליון.':'')+'</div><button class="btn light" onclick="go(\'aliyah\')">רישום נוסף</button>';if(!DEMO)refresh()}
+ if(r.status==='ok'){AL_LAST={member:r.name||o.member,type:o.type,detail:o.detail,date:o.date,amount:parseFloat(o.amount)};if(r.created&&!D.members.includes(r.name))D.members.push(r.name);
+  box.innerHTML='<div class="ok">✔ נשמר'+(DEMO?' (הדגמה)':'')+'. יתרה נוכחית של '+esc(r.name)+': '+money(r.balance)+(r.created||AL_NEW===r.name?'<br>נפתח כרטיס חדש (מזדמן).':'')+(r.promoted?'<br>המתפלל הפך לקבוע – כדאי להשלים פרטים.':'')+(note?'<br>את ההערה למתפלל חדש אפשר להוסיף בגיליון.':'')+'</div>'+alBtn()+'<button class="btn light" onclick="go(\'aliyah\')">רישום נוסף</button>';if(!DEMO)refresh()}
  else if(r.status==='needPhone'){$('aphw').style.display='block';box.innerHTML='<div class="err">"'+esc(r.typed)+'" לא נמצא. להוספת מתפלל חדש הקלידו טלפון ולחצו שמור שוב.</div>'}
  else if(r.status==='similar'){box.innerHTML='<div class="err">לא נמצא "'+esc(r.typed)+'". אולי התכוונתם ל:</div>';
   (r.candidates||[]).forEach(c=>{const bt=document.createElement('button');bt.className='btn grn sm';bt.textContent='כן – '+c.name+' ('+c.reason+')';bt.onclick=()=>{$('am').value=c.name;sendAl(false,c.name)};box.appendChild(bt)});
