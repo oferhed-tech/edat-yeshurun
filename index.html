@@ -413,6 +413,7 @@ async function sendPay(pick,ext){
  if(r.status==='overpay'){const ex=r2(r.amount-r.due);
   if(!o.parts&&await ask('הסכום ('+money(r.amount)+') גבוה ב-'+money(ex)+' מהחוב הפתוח ב"'+r.cat+'" ('+money(r.due)+').','לרשום את העודף כתרומה','אפשרויות נוספות')){PAY.don={cat:r.cat,due:r.due,ex};return sendPay(pick,ext)}
   if(await ask('להשאיר את העודף כיתרה לזכות המתפלל?','כן, להשאיר','לא להפיק קבלה')){PAY.over=true;return sendPay(pick,ext)}return}
+ if(r.status==='stale'){PAY.ok=false;await info(r.msg||'אחד החיובים שסומנו כבר לא פתוח בגיליון. הרשימה רועננה.');await loadItems();return}
  if(r.status==='duplicate'){if(await ask(r.msg||'ייתכן שזו קבלה כפולה.','להפיק בכל זאת','ביטול')){PAY.dup=true;return sendPay(pick,ext)}return}
  if(r.status==='confirm'){const box=$('res');box.innerHTML='<div class="err">'+(r.candidates&&r.candidates.length?'השם "'+esc(r.typed)+'" לא נמצא. אולי התכוונתם ל:':'השם "'+esc(r.typed)+'" לא נמצא ברשימת המתפללים.')+'</div>';
   (r.candidates||[]).forEach(c=>{const bt=document.createElement('button');bt.className='btn grn sm';bt.textContent='כן – '+c.name+' ('+c.reason+')';bt.onclick=()=>{$('pm').value=c.name;sendPay(c.name,false)};box.appendChild(bt)});
